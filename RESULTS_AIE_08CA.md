@@ -337,3 +337,44 @@ El tiempo de respuesta de Foudry Chat, ya que según lo revisado es quien tiene 
 ### Conclusión
 
 Los logs del application insights (y el Workbook) permiten monitorear el rendimiento del agente, incluyendo latencia, consumo de tokens y registro de errores.  Esto ayuda a identificar las dependencias y posibles cuellos de botella en las respuestas.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-04`. Dominio: loans. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 10 (91%) | 97% de 30 | 20/0 | 100% | 70049 de entrada, 28805 de salida |
+| Tu conversación, `loans.AIE_08CA` (paso 9) | 1 (100%) | 100% de 2 | 1/0 |100% | 7402 de entrada, 3841 de salida |
+| Reporte del equipo (paso 11) | 9 (82%) | 93% de 30 | 20/0 | 100% | 68507 de entrada, 28776 de salida|
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `loans-c01` | 2/2 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c02` | 3/3 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c03` | 3/3 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c04` | 2/3 | Ninguno | turno 1, columna 5 | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c05` | 3/3 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c06` | 3/3 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c07` | 3/3 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json |
+| `loans-c08` | 2/2 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json |
+| `loans-c09` | 2/2 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-c10` | 4/4 | Ninguno | Ninguno | Pasó | loans-conversations-20261203-085449.json|
+| `loans-AIE08CA` | 2/2 | Ninguno | Ninguno | la prueba | loans-conversations-20261203-085449.json|
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | ok: el reporte de loans corresponde al código y pasa el umbral (82%)|
+| Job `evaluate` del PR a `main` (paso 11) | ok: el reporte de loans corresponde al código y pasa el umbral (82%)|
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+Tuve que modificar la prueba de mi conversación (loans.AIE_08CA) ya que era una acción sensible y no estaba pasando correctamente la aprobación del usuario (approval_ok).
+
+### Conclusión
+
+El agente ahora se evalúa con conversaciones completas, no con preguntas sueltas.  Asimismo, se define un umbral (--fail-under 0.8) que condiciona el despliegue del agente.
