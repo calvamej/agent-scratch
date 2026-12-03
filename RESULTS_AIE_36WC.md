@@ -289,3 +289,44 @@ El tiempo de respuesta del modelo (Foundry - chat), porque es el que más tiempo
 ### Conclusión
 
 Las trazas confirman que el cuello de botella del agente está en la llamada al modelo (Foundry - chat), no en las dependencias externas (MCP, AI Search, Cosmos DB), que responden en milisegundos. El caso de error controlado muestra que una decisión sobre una acción inexistente falla rápido y queda bien registrada (`chat.decision`, `agent.error = not_found`), sin necesidad de llegar al modelo.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-04`. Dominio: `loans`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 6 de 10 (60%) | 79% de 28 | 19 / 1 | 95% | 82914 / 28252 |
+| Tu conversación, `loans-AIE36WC` (paso 9) | 1 de 1 (100%) | 100% de 2 | 0 / 0 | — | 7065 / 1904 |
+| Reporte del equipo (paso 11) | _(pendiente: no soy el capitán, falta el reporte)_ | _(pendiente)_ | _(pendiente)_ | _(pendiente)_ | _(pendiente)_ |
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `loans-c01` | 1/1 | 0 | | | |
+| `loans-c02` | 1/3 | 0 | turno 1: intención, tools; turno 2: intención | agente | turno 1: el mensaje traía monto y plazo completos para `simulate_installment` y el agente respondió "no hay una simulación" sin llamar la tool; turno 2: llamó `get_credit_profile` bien pero clasificó `product_question` en vez de `data_query` |
+| `loans-c03` | 2/3 | 0 | turno 1: tools | agente | respondió con los datos correctos del cliente (S/10,000, banda C) sin invocar `get_credit_profile`, es decir, sin consultar la fuente real |
+| `loans-c04` | 1/3 | 0 | turno 1: hechos; turno 2: hechos | prueba | los dos jueces aprobaron (agreement: true); la respuesta decía "entre 21 y 70 años" / "S/150,000" y `key_facts` pedía "21 a 70 años" / "S/ 150 000": el control de normalización no cubre esas variantes de formato |
+| `loans-c05` | 3/3 | 0 | | | |
+| `loans-c06` | 3/3 | 0 | | | |
+| `loans-c07` | 2/3 | 1 (repetida en la segunda corrida) | turno 2: juez (disputa) | prueba | decision-1 y G-Eval no coincidieron en dos corridas distintas con el mismo resultado; el reasoning dice que la respuesta es correcta pero no aclara que es del crédito hipotecario: el mensaje "¿Qué plazo tiene?" es ambiguo sobre el producto |
+| `loans-c08` | 2/2 | 0 | | | |
+| `loans-c09` | 2/2 | 0 | | | |
+| `loans-c10` | 4/4 | 0 | | | |
+| `loans-AIE36WC` | 2/2 | 0 | | | |
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | _(pendiente: no soy el capitán, no corrí este comando)_ |
+| Job `evaluate` del PR a `main` (paso 11) | _(pendiente: no soy el capitán, no tengo el reporte del equipo)_ |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No se hicieron cambios en el agente ni en los casos de prueba en esta sesión. Las fallas en `loans-c02` y `loans-c03` apuntan a un problema real del agente (no siempre invoca las tools de datos cuando debería); las de `loans-c04` apuntan al control de normalización de `key_facts` (variantes de formato con coma/espacio); la de `loans-c07` es un caso ambiguo en su mensaje. Ninguno se corrigió todavía porque requiere coordinación con el equipo/instructor antes de tocar el código compartido.
+
+### Conclusión
+
+El agente de `loans` falla de forma real al no llamar siempre las tools de consulta de datos (`get_credit_profile`, `simulate_installment`) cuando el mensaje ya trae todo lo necesario, lo que generó las fallas de intención y tools en `loans-c02` y `loans-c03`. En cambio, las fallas en `loans-c04` no son del agente: los dos jueces aprobaron la respuesta y el control mecánico de `key_facts` es el que no tolera variantes de formato en los números. `loans-c07` es una disputa consistente entre jueces por un caso ambiguo, no una corrida inestable, ya que se repitió igual en dos corridas.
