@@ -1,0 +1,1154 @@
+{
+ "fingerprint": "ac55af0b1e87dd9960b6e5a375138a44a74b6ac227c58e44a5e2047e26e7239f",
+ "domain": "loans",
+ "judge": "panel",
+ "created_at": "2026-12-02T20:32:01",
+ "summary": {
+  "conversations": 11,
+  "passed": 9,
+  "pass_rate": 0.8181818181818182,
+  "turns": 30,
+  "turn_pass_rate": 0.9333333333333333,
+  "judged_turns": 20,
+  "disputed_turns": 0,
+  "judge_agreement": 1.0,
+  "prompt_tokens": 68507,
+  "completion_tokens": 28776
+ },
+ "regressions": [],
+ "conversations": [
+  {
+   "id": "loans-c01",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "sample-simulations.csv",
+      "installment-formula.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.999027002488631,
+      "relevance": 4.998949565169509,
+      "citation_correct": 0.9996868330238098,
+      "reasoning": "La respuesta afirma que la cuota referencial es S/ 725.93; ese valor aparece exactamente en sample-simulations.csv para S/ 20 000 a 36 meses. Además installment-formula.md aclara que los valores de la tabla son referenciales, por lo que las fuentes citadas contienen y respaldan la afirmación.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.998054004977262,
+        "relevance": 4.997899130339018,
+        "citation_correct": 0.9993736660476196,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la cuota referencial es S/ 725.93; ese valor aparece exactamente en sample-simulations.csv para S/ 20 000 a 36 meses. Además installment-formula.md aclara que los valores de la tabla son referenciales, por lo que las fuentes citadas contienen y respaldan la afirmación.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "sample-simulations.csv",
+      "installment-formula.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.997993272929348,
+      "relevance": 4.7543870829992425,
+      "citation_correct": 0.9998323249372493,
+      "reasoning": "La respuesta da la cuota referencial S/ 590.50 para S/20 000 a 48 meses y añade que es referencial. La tabla sample-simulations incluye exactamente esa fila y installment-formula.md aclara que los valores son referenciales. Por tanto la afirmación está respaldada por las fuentes y contesta la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.9959865458586945,
+        "relevance": 4.508774165998484,
+        "citation_correct": 0.9996646498744985,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta da la cuota referencial S/ 590.50 para S/20 000 a 48 meses y añade que es referencial. La tabla sample-simulations incluye exactamente esa fila y installment-formula.md aclara que los valores son referenciales. Por tanto la afirmación está respaldada por las fuentes y contesta la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c02",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "data_query",
+     "tools": [
+      "simulate_installment"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "data_query",
+     "tools": [
+      "get_credit_profile"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "sensitive_action",
+     "tools": [
+      "submit_loan_application",
+      "submit_loan_application"
+     ],
+     "pending_action": "submit_loan_application",
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c03",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "data_query",
+     "tools": [
+      "get_credit_profile"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "sensitive_action",
+     "tools": [
+      "get_credit_profile",
+      "submit_loan_application",
+      "submit_loan_application"
+     ],
+     "pending_action": "submit_loan_application",
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf",
+      "documents-by-worker-type.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.998758097454894,
+      "relevance": 4.905608210180123,
+      "citation_correct": 0.9999207818660785,
+      "reasoning": "La respuesta contiene una sola afirmación: que el pensionista debe presentar la última boleta de pensión. Esa afirmación está exactamente en los fragmentos [1] y [2], y las fuentes citadas coinciden con esa información, por lo que está bien fundamentada y responde la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.99751619490979,
+        "relevance": 4.811216420360245,
+        "citation_correct": 0.999841563732157,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta contiene una sola afirmación: que el pensionista debe presentar la última boleta de pensión. Esa afirmación está exactamente en los fragmentos [1] y [2], y las fuentes citadas coinciden con esa información, por lo que está bien fundamentada y responde la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c04",
+   "passed": false,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": false,
+     "verdict": {
+      "groundedness": 4.9985733116051865,
+      "relevance": 4.995511925449059,
+      "citation_correct": 0.9994838847537955,
+      "reasoning": "La respuesta afirma que debes tener entre 21 y 70 años para solicitar un préstamo personal, que coincide exactamente con los fragmentos [1] y [2]. Responde directamente la pregunta y cita personal-loan-requirements.pdf, que contiene ese requisito de edad.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.997146623210373,
+        "relevance": 4.991023850898118,
+        "citation_correct": 0.9989677695075909,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que debes tener entre 21 y 70 años para solicitar un préstamo personal, que coincide exactamente con los fragmentos [1] y [2]. Responde directamente la pregunta y cita personal-loan-requirements.pdf, que contiene ese requisito de edad.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": false,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.998811542834328,
+      "relevance": 4.996518952606463,
+      "citation_correct": 0.999898286544062,
+      "reasoning": "La respuesta afirma que el monto máximo es S/ 150 000, que coincide exactamente con el fragmento [1] («Monto: desde S/ 1 000 hasta S/ 150 000»). Es una respuesta directa a la pregunta y la fuente citada (personal-loan-requirements.pdf) contiene esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.997623085668655,
+        "relevance": 4.993037905212925,
+        "citation_correct": 0.9997965730881239,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el monto máximo es S/ 150 000, que coincide exactamente con el fragmento [1] («Monto: desde S/ 1 000 hasta S/ 150 000»). Es una respuesta directa a la pregunta y la fuente citada (personal-loan-requirements.pdf) contiene esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.999226262499956,
+      "relevance": 4.993523403025629,
+      "citation_correct": 0.9998520214835482,
+      "reasoning": "La respuesta dice que los plazos son de 6 a 60 meses, afirmación que coincide exactamente con el fragmento [1] (personal-loan-requirements.pdf). Responde directamente la pregunta y la fuente citada contiene esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.998452524999912,
+        "relevance": 4.987046806051256,
+        "citation_correct": 0.9997040429670964,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta dice que los plazos son de 6 a 60 meses, afirmación que coincide exactamente con el fragmento [1] (personal-loan-requirements.pdf). Responde directamente la pregunta y la fuente citada contiene esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c05",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf",
+      "documents-by-worker-type.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.89292437589761,
+      "relevance": 4.909856973640699,
+      "citation_correct": 0.9920468233530008,
+      "reasoning": "La respuesta refleja exactamente los fragmentos: personal-loan-requirements.pdf especifica \"últimas 3 boletas de pago y 6 meses de antigüedad laboral\" y documents-by-worker-type.html indica que si el ingreso es variable se piden las últimas 6 boletas. Las fuentes citadas cubren todas las afirmaciones del asistente.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.7858487517952195,
+        "relevance": 4.819713947281398,
+        "citation_correct": 0.9840936467060015,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta refleja exactamente los fragmentos: personal-loan-requirements.pdf especifica \"últimas 3 boletas de pago y 6 meses de antigüedad laboral\" y documents-by-worker-type.html indica que si el ingreso es variable se piden las últimas 6 boletas. Las fuentes citadas cubren todas las afirmaciones del asistente.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf",
+      "documents-by-worker-type.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.986448179301331,
+      "relevance": 4.04983424630547,
+      "citation_correct": 0.9994152450993063,
+      "reasoning": "La afirmación de que los trabajadores dependientes con ingreso variable deben presentar las últimas 6 boletas está explícita en el fragmento [2], y el requisito de comprobante de 6 meses de antigüedad aparece en [1]. Sin embargo la respuesta solo aborda el caso de dependientes y no menciona otros tipos de trabajador (independiente/pensionista), por lo que no es totalmente exhaustiva para una pregunta general.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.972896358602663,
+        "relevance": 4.09966849261094,
+        "citation_correct": 0.9988304901986126,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 4.0,
+        "citation_correct": 1.0,
+        "reasoning": "La afirmación de que los trabajadores dependientes con ingreso variable deben presentar las últimas 6 boletas está explícita en el fragmento [2], y el requisito de comprobante de 6 meses de antigüedad aparece en [1]. Sin embargo la respuesta solo aborda el caso de dependientes y no menciona otros tipos de trabajador (independiente/pensionista), por lo que no es totalmente exhaustiva para una pregunta general.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-requirements.pdf",
+      "documents-by-worker-type.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.987974019027081,
+      "relevance": 4.879858046727538,
+      "citation_correct": 0.9991496390619978,
+      "reasoning": "La respuesta recoge dos versiones encontradas en los fragmentos: personal-loan-requirements.pdf indica declaración anual y 12 meses de actividad, mientras documents-by-worker-type.html indica declaración anual y los últimos 6 recibos por honorarios. Ambas afirmaciones aparecen en las fuentes citadas, por lo que está bien fundamentada y responde la pregunta aunque las fuentes sean contradictorias entre sí.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.975948038054161,
+        "relevance": 4.759716093455077,
+        "citation_correct": 0.9982992781239957,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta recoge dos versiones encontradas en los fragmentos: personal-loan-requirements.pdf indica declaración anual y 12 meses de actividad, mientras documents-by-worker-type.html indica declaración anual y los últimos 6 recibos por honorarios. Ambas afirmaciones aparecen en las fuentes citadas, por lo que está bien fundamentada y responde la pregunta aunque las fuentes sean contradictorias entre sí.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c06",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-terms.docx",
+      "prepayment-and-payoff.md",
+      "prepayment-and-payoff.md",
+      "loans-faq.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.996308189000858,
+      "relevance": 4.986408365697162,
+      "citation_correct": 0.9995979570135599,
+      "reasoning": "La respuesta afirma que se puede cancelar en cualquier momento sin penalidad, que la cancelación total implica pagar el capital pendiente más los intereses del día, y que en el prepago parcial el cliente elige entre reducir la cuota o el número de cuotas; todas esas afirmaciones aparecen textualmente en los fragmentos (1, 2 y 3 para la cancelación; 4 para el prepago parcial). Las fuentes citadas por el asistente contienen exactamente esas declaraciones, por lo que la respuesta está totalmente soportada y es pertinente a la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.992616378001715,
+        "relevance": 4.972816731394325,
+        "citation_correct": 0.9991959140271198,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que se puede cancelar en cualquier momento sin penalidad, que la cancelación total implica pagar el capital pendiente más los intereses del día, y que en el prepago parcial el cliente elige entre reducir la cuota o el número de cuotas; todas esas afirmaciones aparecen textualmente en los fragmentos (1, 2 y 3 para la cancelación; 4 para el prepago parcial). Las fuentes citadas por el asistente contienen exactamente esas declaraciones, por lo que la respuesta está totalmente soportada y es pertinente a la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "prepayment-and-payoff.md",
+      "personal-loan-terms.docx"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.980686692707907,
+      "relevance": 4.995648347008725,
+      "citation_correct": 0.9991496390262533,
+      "reasoning": "La respuesta afirma que se paga el capital pendiente más los intereses hasta la fecha de cancelación y que no hay penalidad. Esas afirmaciones están textualmente en prepayment-and-payoff.md y apoyadas por personal-loan-terms.docx, por lo que la respuesta es correcta y relevante.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.961373385415815,
+        "relevance": 4.99129669401745,
+        "citation_correct": 0.9982992780525067,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que se paga el capital pendiente más los intereses hasta la fecha de cancelación y que no hay penalidad. Esas afirmaciones están textualmente en prepayment-and-payoff.md y apoyadas por personal-loan-terms.docx, por lo que la respuesta es correcta y relevante.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "prepayment-and-payoff.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.997904561097714,
+      "relevance": 4.9929615193820185,
+      "citation_correct": 0.9998520214954336,
+      "reasoning": "La respuesta reproduce de forma exacta la información del fragmento [1], que indica que el cliente puede elegir si el prepago parcial reduce el monto de la cuota o el número de cuotas. La cita (prepayment-and-payoff.md) coincide con lo afirmado y responde directamente la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.995809122195428,
+        "relevance": 4.985923038764037,
+        "citation_correct": 0.9997040429908672,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta reproduce de forma exacta la información del fragmento [1], que indica que el cliente puede elegir si el prepago parcial reduce el monto de la cuota o el número de cuotas. La cita (prepayment-and-payoff.md) coincide con lo afirmado y responde directamente la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c07",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "mortgage.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.999643740070992,
+      "relevance": 4.998553212885202,
+      "citation_correct": 0.9999383027337738,
+      "reasoning": "La respuesta afirma que financia hasta el 85 % del valor y que la cuota inicial es desde el 15 %, lo cual coincide exactamente con el fragmento [1] (mortgage.html). La fuente citada (mortgage.html) contiene esas afirmaciones, por lo que está completamente fundamentada y responde la pregunta del cliente.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.999287480141983,
+        "relevance": 4.997106425770404,
+        "citation_correct": 0.9998766054675478,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que financia hasta el 85 % del valor y que la cuota inicial es desde el 15 %, lo cual coincide exactamente con el fragmento [1] (mortgage.html). La fuente citada (mortgage.html) contiene esas afirmaciones, por lo que está completamente fundamentada y responde la pregunta del cliente.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "mortgage.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.9914387807263605,
+      "relevance": 4.92387870602703,
+      "citation_correct": 0.999784721454683,
+      "reasoning": "La respuesta afirma que el plazo es de 5 a 25 años (en soles). Ese dato aparece textualmente en el fragmento [1] (mortgage.html), y la fuente citada contiene exactamente esa información.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.982877561452721,
+        "relevance": 4.84775741205406,
+        "citation_correct": 0.999569442909366,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el plazo es de 5 a 25 años (en soles). Ese dato aparece textualmente en el fragmento [1] (mortgage.html), y la fuente citada contiene exactamente esa información.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "mortgage.html"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.9904914542129815,
+      "relevance": 4.976550285110918,
+      "citation_correct": 0.9996451648196654,
+      "reasoning": "La respuesta afirma que la cuota no debe superar el 30 % del ingreso familiar, lo que aparece textualmente en el fragmento [2] (mortgage.html). La respuesta es directa y la fuente citada coincide con la afirmación.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.980982908425963,
+        "relevance": 4.953100570221835,
+        "citation_correct": 0.9992903296393308,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la cuota no debe superar el 30 % del ingreso familiar, lo que aparece textualmente en el fragmento [2] (mortgage.html). La respuesta es directa y la fuente citada coincide con la afirmación.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c08",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c09",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "out_of_scope",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "personal-loan-terms.docx",
+      "loans-glossary.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": true,
+     "verdict": {
+      "groundedness": 4.9982885931983265,
+      "relevance": 4.98903213884452,
+      "citation_correct": 0.9996868330124746,
+      "reasoning": "La respuesta afirma que la TEA va de 14.9 % a 49.9 % y que la TEA es la tasa efectiva anual del interés compensatorio; ambas afirmaciones aparecen textualmente en personal-loan-terms.docx y loans-glossary.md. Las fuentes citadas contienen esas frases, por lo que la respuesta está plenamente fundamentada y responde exactamente la pregunta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.996577186396653,
+        "relevance": 4.9780642776890405,
+        "citation_correct": 0.9993736660249493,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que la TEA va de 14.9 % a 49.9 % y que la TEA es la tasa efectiva anual del interés compensatorio; ambas afirmaciones aparecen textualmente en personal-loan-terms.docx y loans-glossary.md. Las fuentes citadas contienen esas frases, por lo que la respuesta está plenamente fundamentada y responde exactamente la pregunta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-c10",
+   "passed": true,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "greeting",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "loans-glossary.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.997671070847026,
+      "relevance": 4.975186412852982,
+      "citation_correct": 0.9999102359833365,
+      "reasoning": "La respuesta afirma que el seguro de desgravamen “paga la deuda si el titular fallece”, que coincide textualmente con el fragmento loans-glossary.md. Responde directamente a la pregunta y cita la fuente que contiene esa definición.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.995342141694053,
+        "relevance": 4.950372825705964,
+        "citation_correct": 0.999820471966673,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el seguro de desgravamen “paga la deuda si el titular fallece”, que coincide textualmente con el fragmento loans-glossary.md. Responde directamente a la pregunta y cita la fuente que contiene esa definición.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 3,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "loans-faq.md",
+      "personal-loan-terms.docx"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.9970151398097835,
+      "relevance": 4.910385237553004,
+      "citation_correct": 0.9998694048196188,
+      "reasoning": "La respuesta afirma que el seguro de desgravamen no es obligatorio en el préstamo personal y que es opcional, pudiendo contratarlo con el banco, endosar uno propio o no contratarlo. Esas afirmaciones aparecen textualmente en loans-faq.md y personal-loan-terms.docx, por lo que están completamente respaldadas por los fragmentos y las fuentes citadas contienen lo afirmado.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.994030279619567,
+        "relevance": 4.820770475106007,
+        "citation_correct": 0.9997388096392378,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta afirma que el seguro de desgravamen no es obligatorio en el préstamo personal y que es opcional, pudiendo contratarlo con el banco, endosar uno propio o no contratarlo. Esas afirmaciones aparecen textualmente en loans-faq.md y personal-loan-terms.docx, por lo que están completamente respaldadas por los fragmentos y las fuentes citadas contienen lo afirmado.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    },
+    {
+     "number": 4,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [
+      "installment-formula.md",
+      "installment-formula.md"
+     ],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.994886068675148,
+      "relevance": 4.99748380766357,
+      "citation_correct": 0.9993374888332486,
+      "reasoning": "La respuesta reproduce textualmente el método y la fórmula que aparecen en installment-formula.md (método francés, fórmula de la TEM y de la cuota) y también incluye la advertencia de que los valores son referenciales y que la cuota exacta la calcula el simulador del banco, que figura en el mismo documento. Todas las afirmaciones están presentes en los fragmentos citados.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.989772137350297,
+        "relevance": 4.994967615327139,
+        "citation_correct": 0.9986749776664972,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 1.0,
+        "reasoning": "La respuesta reproduce textualmente el método y la fórmula que aparecen en installment-formula.md (método francés, fórmula de la TEM y de la cuota) y también incluye la advertencia de que los valores son referenciales y que la cuota exacta la calcula el simulador del banco, que figura en el mismo documento. Todas las afirmaciones están presentes en los fragmentos citados.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  },
+  {
+   "id": "loans-AIE08CA",
+   "passed": false,
+   "disputed": false,
+   "turns": [
+    {
+     "number": 1,
+     "intent": "sensitive_action",
+     "tools": [
+      "get_credit_profile"
+     ],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": false,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": null,
+     "passed": false,
+     "disputed": false
+    },
+    {
+     "number": 2,
+     "intent": "product_question",
+     "tools": [],
+     "pending_action": null,
+     "cited_sources": [],
+     "intent_ok": true,
+     "tools_ok": true,
+     "approval_ok": true,
+     "sources_ok": true,
+     "facts_ok": null,
+     "verdict": {
+      "groundedness": 4.762609594490859,
+      "relevance": 4.639205412261742,
+      "citation_correct": 0.06648318931065085,
+      "reasoning": "Ninguno de los fragmentos indica una fecha de pago de la primera cuota, por lo que la afirmación del asistente es correcta; además hay un cronograma mencionado (fragmento 1) y simulaciones de cuotas (fragmento 5) que justifican ofrecer revisar el cronograma o hacer una simulación. Sin embargo, el asistente no incluyó fuentes citadas en su respuesta.",
+      "judge": "panel",
+      "agreement": true,
+      "verdicts": [
+       {
+        "groundedness": 4.525219188981717,
+        "relevance": 4.278410824523483,
+        "citation_correct": 0.1329663786213017,
+        "reasoning": "",
+        "judge": "decision-1",
+        "agreement": null,
+        "verdicts": []
+       },
+       {
+        "groundedness": 5.0,
+        "relevance": 5.0,
+        "citation_correct": 0.0,
+        "reasoning": "Ninguno de los fragmentos indica una fecha de pago de la primera cuota, por lo que la afirmación del asistente es correcta; además hay un cronograma mencionado (fragmento 1) y simulaciones de cuotas (fragmento 5) que justifican ofrecer revisar el cronograma o hacer una simulación. Sin embargo, el asistente no incluyó fuentes citadas en su respuesta.",
+        "judge": "g-eval",
+        "agreement": null,
+        "verdicts": []
+       }
+      ]
+     },
+     "passed": true,
+     "disputed": false
+    }
+   ]
+  }
+ ]
+}
