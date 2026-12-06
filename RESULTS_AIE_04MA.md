@@ -459,3 +459,35 @@ Las llamadas al modelo. Foundry chat se lleva el 73 % del tiempo de los turnos, 
 ### Conclusión
 
 Cada turno del agente desplegado deja en `appi-team-04` un `chat.turn` con su intención, tokens, llamadas al modelo y tools, y debajo el árbol con Foundry, AI Search, Cosmos DB y el MCP, cada uno con su duración. Con el `operation_Id` se ubica un turno, incluido el error controlado, que queda como `chat.decision` fallida con `not_found`. El workbook muestra que el tiempo y el costo se van en las llamadas al modelo, y que las fallas de tools vienen de `bank-mcp`, que tarda 10 s en responder con error. Los paneles suman todo lo que llega a `appi-team-04`: los turnos del agente en Azure y los de las laptops de todo el equipo, no solo estos cuatro casos.
+
+## Sesión 11 — Evaluación de conversaciones
+Equipo: `team-04`. Dominio: `loans`. Juez: panel (decision-1 y G-Eval).
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 11 de 12 (92 %) | 97 % de 33 | 21 / 0 | 100 % | 72218 / 27559 |
+| Tu conversación, `loans-AIE04MA` (paso 9) | 1 de 1 (100 %) | 100 % de 3 | 1 / 0 | 100 % | 9057 / 3150 |
+| Reporte del equipo (paso 11) | 9 de 11 (82 %) | 93 % de 30 | 20 / 0 | 100 % | 68507 / 28776 |
+
+### Cada conversación
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `loans-c01` | 2/2 | 0 | | | |
+| `loans-c02` | 3/3 | 0 | | | |
+| `loans-c03` | 3/3 | 0 | | | |
+| `loans-c04` | 2/3 | 0 | turno 1: hechos | prueba | la respuesta dice "Debes tener entre 21 y 70 años" y el caso pedía el texto "21 a 70 años"; citó `personal-loan-requirements.pdf` y los dos jueces dieron 5 de groundedness y de relevancia |
+| `loans-c05` | 3/3 | 0 | | | |
+| `loans-c06` | 3/3 | 0 | | | |
+| `loans-c07` | 3/3 | 0 | | | |
+| `loans-c08` | 2/2 | 0 | | | |
+| `loans-c09` | 2/2 | 0 | | | |
+| `loans-c10` | 4/4 | 0 | | | |
+| `loans-AIE04MA` | 3/3 | 0 | | | |
+### Lo que dijo el pipeline
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | `ok: el reporte de loans corresponde al código y pasa el umbral (82%)` (lo corrió el capitán; la línea es la del job `evaluate`, que revisó el mismo reporte) |
+| Job `evaluate` del PR a `main` (paso 11) | `ok: el reporte de loans corresponde al código y pasa el umbral (82%)` ([PR #60](https://github.com/calvamej/agent-scratch/pull/60)) |
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+No cambié el agente ni ningún caso. `loans-c04` es un caso base: no lo corregí en mi rama. Mi conversación `loans-AIE04MA` pasó a la primera.
+### Conclusión
+En mi rama el agente pasó 32 de 33 turnos, sin disputas entre decision-1 y G-Eval. La única falla, `loans-c04` turno 1, es de la prueba: el agente dio el dato correcto y los dos jueces lo calificaron con 5, pero `key_facts` compara texto literal y esperaba "21 a 70 años". Escribir el dato como "21" y "70" lo resolvería. Los turnos con tool (`get_credit_profile`, `simulate_installment`, `submit_loan_application`) pasaron intención, tools y aprobación. El reporte del equipo pasa con 82 %, muy cerca del mínimo de 80 %. En corridas posteriores, `loans-c01`, `loans-c05` y `loans-c10` fallaron alguna vez por disputa entre los jueces y pasaron en otras. Con un margen tan corto, una conversación inestable basta para frenar el despliegue, así que conviene corregir los casos que fallan siempre.
