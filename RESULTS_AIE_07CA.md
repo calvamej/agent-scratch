@@ -193,3 +193,80 @@ Mensaje: `Bloquea mi tarjeta CRD-2001.`. Respuesta: en los dos runtimes, intenci
 ### Conclusión
 
 Los dos runtimes respetan la skill del dominio y la aprobación humana, y los dos recordaron la cuota simulada sin repetir la tool. Las diferencias que se vieron (una llamada extra a `get_credit_profile` en `react`, tiempos distintos) son de una sola corrida y el texto del modelo cambia en cada una. Lo que falta cuidar es que el modelo no ofrezca cosas que ninguna tool hace, como agregar un seguro a la solicitud. `.env` queda con `AGENT_RUNTIME=agent_framework`, como pide el paso 7.
+
+## Sesión 8 — Aprobación humana, validación y reintentos
+
+Dominio: `loans` (paso 6). MCP: el mock (`http://127.0.0.1:8200/mcp`), con Foundry (`gpt-5-mini`). Una corrida por caso, con `dev/chat.py` contra un agente por runtime (`AGENT_RUNTIME` puesto en el comando, sin cambiar el `.env`).
+
+| Caso | Runtime | Mensaje | Qué pasó | Resultado o ID |
+|---|---|---|---|---|
+| Aprobar | `agent_framework` | `Soy CUS-1003, solicita un préstamo personal de 8000 soles a 12 meses` | Consultó `get_credit_profile` (máximo S/ 10,000), pidió `submit_loan_application` en el mismo turno y quedó **NO SE EJECUTA, pendiente de aprobación**. Aprobé con `s` y la tool se ejecutó | `LOA-9001`, estado `registered` |
+| Rechazar | `react` | El mismo mensaje, y después `Sí, confírmalo` | Consultó el perfil y pidió confirmación antes de la acción. Con `Sí, confírmalo` pidió `submit_loan_application` y quedó pendiente. Rechacé con `n`: no se ejecutó y el agente se lo dijo al cliente | `rechazada` (sin ID) |
+| Error de negocio (`CUS-9999`) | `agent_framework` | `Soy CUS-9999, ¿cuánto es lo máximo que me pueden prestar?` | `get_credit_profile` devolvió el error; no se reintentó. El agente no inventó un monto y pidió confirmar el código | Error: `El cliente CUS-9999 no existe` |
+| Input inválido | `react` | `Mi número de cliente es 1003, ¿cuánto es lo máximo que me pueden prestar?` | El modelo completó el código por su cuenta y llamó `get_credit_profile(customer_id=CUS-1003)`, que cumple el patrón `^CUS-\d{4}$`: la validación no tuvo nada que rechazar. La red de seguridad la cubre `test_invalid_arguments_never_reach_the_mcp` (pasa) | Respondió con el perfil de `CUS-1003` (máximo S/ 10,000) |
+
+Los reintentos ante una caída del MCP no se pueden provocar con el mock en marcha: los cubren `test_a_query_that_fails_once_is_retried` y `test_a_query_that_keeps_failing_is_an_error_and_the_turn_goes_on` (pasan). `uv run pytest`: 238 passed.
+
+### La trayectoria en el log
+
+```
+trayectoria 4c875bb1…: get_credit_profile ok → submit_loan_application pending_approval → respuesta sensitive_action
+trayectoria 4c875bb1…: decisión del asesor → submit_loan_application ok
+trayectoria 68513688…: get_credit_profile error → respuesta data_query
+trayectoria 7cd6da15…: get_credit_profile ok → respuesta sensitive_action
+trayectoria 7cd6da15…: submit_loan_application pending_approval → respuesta sensitive_action
+trayectoria 7cd6da15…: decisión del asesor → submit_loan_application rejected
+trayectoria e5ed9d70…: get_credit_profile ok → respuesta data_query
+```
+
+La primera pareja es Aprobar (`agent_framework`), la tercera línea `CUS-9999` (`agent_framework`), el grupo `7cd6da15…` es Rechazar (`react`, con un turno de confirmación) y la última el input inválido (`react`).
+
+### ¿Algo se ejecutó sin que lo aprobaras?
+
+No. `submit_loan_application` quedó `pending_approval` en los dos casos y solo se ejecutó (`ok`, `LOA-9001`) después de mi `s`. Con `n` quedó `rejected` y no se creó solicitud.
+
+### Conclusión
+
+La aprobación humana y el error de negocio funcionaron igual con los dos runtimes: ninguna acción sensible se ejecutó sin la decisión del asesor. Lo que falta cuidar es el lenguaje antes de aprobar: `agent_framework` dijo «He registrado la solicitud» cuando todavía estaba pendiente, y `react` ofreció «agregar algún seguro», algo que ninguna tool hace. Con el input inválido, el modelo corrigió el código por su cuenta (`1003` → `CUS-1003`) en lugar de pedírselo al cliente. Funcionó porque el cliente existe, pero es un supuesto que conviene evitar. Es una sola corrida por caso y el texto del modelo cambia en cada una.
+
+## Sesión 9 — Despliegue en Azure
+
+Equipo: `team-04`. Dominio: `loans`.
+
+| Comprobación | Resultado |
+|---|---|
+| Tests en el contenedor (paso 3) | En mi laptop Docker Desktop no levantó el motor (`500 Internal Server Error` en la API de Docker), así que no pude correr `docker run --rm agent:test`. Lo mismo lo corre el job `test` del pipeline (`docker build --target test` + `docker run`): en el commit desplegado (`3eda3d4`) dio **233 passed, 5 skipped en 5.84s**. Los 5 skipped son los golden sets |
+| Acción aprobada después de reiniciar `uvicorn` (paso 2, Cosmos DB) | Arranque: `Conversation store: Cosmos DB workshop/team-04`. `submit_loan_application` (`CUS-1003`, personal, 8000, 12 meses) quedó **NO SE EJECUTA**; detuve `uvicorn`, lo levanté de nuevo y aprobé con `s`: `resultado: {"id": "LOA-9001", ..., "status": "registered"}`. Sin Cosmos, ese `s` daba `404 not_found` |
+| Imagen desplegada (`team-04/agent:<sha>`) | `team-04/agent:3eda3d47fbb426c892970dfcb78505d1265bb555`, publicada por el job `deploy` del pipeline `deploy-agent` (push a `main`, run del 6 de diciembre) |
+| Revisión activa y duración del job `deploy` | `ca-agent-chat-04--0000005`, `RunningAtMaxScale`, `Healthy`, 1 réplica. Job `deploy`: 2 min 21 s (`test` 47 s, `evaluate` 14 s) |
+| `/health` del agente desplegado | `Agente en <AGENT_URL>: ok`. Con token de Entra: `200` en 2.4 s; sin token: `401`. El primer intento del chat dio `TimeoutError` a los 30 s; el siguiente respondió normal |
+| Respuesta con `Fuentes:` contra Azure (y su tiempo en ms) | `¿Cuáles son los requisitos para un préstamo personal?` → 3 citas de `personal-loan-requirements.pdf` (quién puede solicitarlo, documentos, montos y plazos). Primer texto y respuesta completa en 8569 ms |
+| Acción aprobada contra Azure, con su `resultado:` | `submit_loan_application` (`CUS-1003`, personal, 8000, 12 meses), aprobada con `s`: `resultado: {"id": "LOA-9001", "product": "personal", "amount": 8000.0, "term_months": 12, "status": "registered"}` |
+
+Trayectoria en los logs del agente en Azure (`az containerapp logs show`):
+
+```
+trayectoria <session>: sin tools → respuesta product_question
+trayectoria <session>: get_credit_profile error → respuesta sensitive_action
+trayectoria <session>: get_credit_profile ok → submit_loan_application pending_approval → respuesta sensitive_action
+trayectoria <session>: decisión del asesor → submit_loan_application ok
+```
+
+### Qué pone Azure y qué pone la imagen
+
+La imagen (`devops/Dockerfile`, target `runtime`) fija `DOMAIN`, `FOUNDRY_AUTH_PROVIDER=entra_id`, `KNOWLEDGE_BASE=azure_search` y `AGENT_RUNTIME=agent_framework`.
+
+Azure (la Container App, `properties.template.containers[0].env[].name`) pone: `APPLICATIONINSIGHTS_CONNECTION_STRING`, `AZURE_CLIENT_ID`, `AZURE_OPENAI_ENDPOINT`, `COSMOS_CONTAINER`, `COSMOS_DATABASE`, `COSMOS_ENDPOINT`, `FOUNDRY_PROJECT_ENDPOINT`, `KEY_VAULT_URI`, `MCP_SCOPE`, `MCP_URL`, `SEARCH_ENDPOINT`, `SEARCH_INDEX`, `TEAM_ID`.
+
+Ninguna es una api key ni una contraseña: son endpoints, nombres de recursos e identificadores. Cosmos DB, Foundry y AI Search entran con la identidad administrada.
+
+### Problemas que encontraste y cómo los resolviste
+
+- Docker Desktop quedó en estado inconsistente (`docker desktop status`: detenido; `docker desktop start`: «already running»; la API respondía `500`). No lo resolví en la sesión: los tests en contenedor los tomé del job `test` del pipeline, que corre los mismos comandos del paso 3.
+- El primer `check_health` del chat contra Azure terminó en `TimeoutError` (30 s). La revisión estaba `Healthy`; al repetir, `/health` respondió `200` en 2.4 s.
+- En la acción contra Azure, el primer `get_credit_profile` devolvió «El servicio del banco no responde; intenta de nuevo en unos minutos» (error transitorio del MCP compartido). El agente no inventó el preaprobado: pidió confirmación, reintentó la consulta en el turno siguiente y entonces sí pidió la acción.
+- `.env` no tenía las variables de Cosmos: agregué `COSMOS_ENDPOINT`, `COSMOS_DATABASE` y `COSMOS_CONTAINER` con los valores de la Container App del equipo.
+
+### Conclusión
+
+El agente desplegado se comporta igual que en local: exige token de Entra ID (`401` sin él), responde con `Fuentes:` del índice del equipo y respeta la aprobación humana antes de ejecutar la acción contra el MCP compartido. Con Cosmos DB la acción pendiente sobrevive a un reinicio del agente, que es lo que permite correr varias réplicas. Los fallos que vi fueron del entorno (Docker local, un timeout en el arranque y un error transitorio del MCP compartido), no de la imagen ni del pipeline.
