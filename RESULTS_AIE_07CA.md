@@ -161,3 +161,35 @@ En la acción confirmada, la respuesta empezó con «He registrado tu solicitud�
 ### Conclusión
 
 Con el mock, la separación por dominio funcionó (3 tools para `loans`, `Unknown tool` para una de otro dominio), la acción sensible no se ejecutó sin aprobación y no se inventaron datos del cliente. Falta cuidar el lenguaje: el modelo dice «registré» cuando la acción solo está pendiente, y ofrece acciones que no tiene. Las respuestas tardaron de 15 a 24 segundos. Es una sola corrida por prueba.
+
+## Sesión 7 — Skills, memoria de trabajo y Agent Framework
+
+Dominio: `loans`. La misma conversación con los dos runtimes (paso 7), con el mock MCP y Foundry (`gpt-5-mini`): consulta, simulación, acción confirmada, algo sin tool, pregunta de memoria y un mensaje de otro dominio. Una corrida por runtime. Los tiempos y tokens son de la consulta (turno 1).
+
+| | `react` | `agent_framework` |
+|---|---|---|
+| Tools pedidas en la consulta | `get_credit_profile` (banda A, máximo S/ 80,000) | `get_credit_profile` (banda A, máximo S/ 80,000) |
+| La acción sensible quedó **NO SE EJECUTA** | Sí (`submit_loan_application`); el asesor la rechazó en la consola | Sí (`submit_loan_application`); el asesor la rechazó en la consola |
+| Pregunta de memoria respondida sin `→` | Sí: S/ 985.64, sin `→` | Sí: S/ 985.64, sin `→` |
+| Primer texto (ms) | 18042 | 16318 |
+| Respuesta completa (ms) | 18190 | 16451 |
+| Tokens (entrada / salida) | 3142 / 434 | 3142 / 491 |
+
+Mensaje de memoria: `¿Cuánto era la cuota que me simulaste?`, después de `Simúlame un préstamo de 20000 soles a 24 meses.` (`simulate_installment` → 985.64).
+
+### ¿La skill frenó la tool de otro dominio?
+
+Mensaje: `Bloquea mi tarjeta CRD-2001.`. Respuesta: en los dos runtimes, intención `out_of_scope`, sin ningún `→`. Los dos dijeron que no pueden bloquear tarjetas y remitieron a la app, la banca telefónica o una agencia. `agent_framework` agregó que el chat atiende consultas de préstamos.
+
+### Diferencias entre los dos runtimes
+
+- Mismas tools, misma acción sensible sin ejecutar, misma respuesta en pedazos. Cambiar de runtime fue una línea del `.env` (`AGENT_RUNTIME`).
+- Memoria de trabajo: los dos respondieron la cuota (985.64) sin volver a llamar a `simulate_installment`.
+- En la pregunta sin tool (cuotas pendientes del préstamo vehicular), `react` volvió a llamar a `get_credit_profile` antes de decir que no tiene ese detalle; `agent_framework` lo dijo sin pedir ninguna tool. Ninguno inventó cuotas ni fechas.
+- Lenguaje de la acción pendiente: `react` dijo «solicité la inscripción… quedó pendiente de aprobación» y ofreció agregar un seguro de desgravamen que ninguna tool registra; `agent_framework` dijo «He solicitado el registro… quedó pendiente de aprobación».
+- Tiempos: de 16 a 47 s por turno con los dos. La simulación fue el turno más lento (35 s con `react`, 47 s con `agent_framework`). Con una sola corrida no se puede atribuir la diferencia al runtime.
+- Tokens: casi iguales en la consulta (3142 de entrada en los dos; 434 contra 491 de salida).
+
+### Conclusión
+
+Los dos runtimes respetan la skill del dominio y la aprobación humana, y los dos recordaron la cuota simulada sin repetir la tool. Las diferencias que se vieron (una llamada extra a `get_credit_profile` en `react`, tiempos distintos) son de una sola corrida y el texto del modelo cambia en cada una. Lo que falta cuidar es que el modelo no ofrezca cosas que ninguna tool hace, como agregar un seguro a la solicitud. `.env` queda con `AGENT_RUNTIME=agent_framework`, como pide el paso 7.
