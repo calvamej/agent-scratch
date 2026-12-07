@@ -270,3 +270,33 @@ Ninguna es una api key ni una contraseña: son endpoints, nombres de recursos e 
 ### Conclusión
 
 El agente desplegado se comporta igual que en local: exige token de Entra ID (`401` sin él), responde con `Fuentes:` del índice del equipo y respeta la aprobación humana antes de ejecutar la acción contra el MCP compartido. Con Cosmos DB la acción pendiente sobrevive a un reinicio del agente, que es lo que permite correr varias réplicas. Los fallos que vi fueron del entorno (Docker local, un timeout en el arranque y un error transitorio del MCP compartido), no de la imagen ni del pipeline.
+
+## Sesión 10 — Trazas por turno y dashboard
+
+Equipo: `team-04`. App Insights: `appi-team-04`. Los cuatro casos contra el agente desplegado (paso 8), con `dev/chat.py` y `az rest`. Latencia: duración del span (`chat.turn` o `chat.decision`).
+
+| Caso | `operation_Id` | Latencia (ms) | Tokens de entrada | Tokens de salida | Tools | Error | Observaciones |
+|---|---|---|---|---|---|---|---|
+| Saludo | `2858038999a7b8804fdc34bd1f929f3c` | 4036 | 1397 | 190 | — | — | Intención `greeting`. El modelo tomó 3.3 s de los 4 s; igual hizo embeddings y búsqueda en AI Search (111 ms), aunque no los necesitaba |
+| Consulta con retrieval | `15c5d4deed5ba340dc0ded17cd09b3d8` | 3750 | 1513 | 234 | — | — | `POST /openai/v1/embeddings` (263 ms) y `docs/search` en `idx-team-04` (73 ms) dentro del turno. Respondió 60 meses con 1 cita de `personal-loan-requirements.pdf` |
+| Llamada a tool | `58d7363e8892df032c7ea3a97585f0fd` | 18444 | 3235 | 639 | `simulate_installment:ok` | — | `tool simulate_installment` 136 ms y sus `POST /mcp` 108 ms. El tiempo se fue en el modelo (7 s) y sobre todo en `guardrail.output` (10.6 s de llamadas a `decision-1`) |
+| Error controlado | `dd4469d6025e0a9d19e3d629ed423096` | 377 | — | — | — | `not_found` | `chat.decision` con `success = false`. La API respondió `404`: «no hay una acción pendiente call-inventada en esta sesión». No llegó al modelo |
+
+### Lo que dice el workbook
+
+Workbook «Turnos del agente» de `appi-team-04`, últimas 24 h (14 turnos del equipo).
+
+| Panel | Lo que viste |
+|---|---|
+| Latencia p95 por intención | `sensitive_action` es la más lenta (p95 28378 ms, 2 turnos), después `data_query` (18444 ms), `product_question` (7590 ms) y `greeting` (4036 ms). `out_of_scope` es la más rápida (p95 568 ms) |
+| Tokens por turno | 14 turnos: 19638 de entrada y 7831 de salida, 2497 tokens por turno en promedio y 1.2 llamadas al modelo por turno |
+| Dónde se va el tiempo de un turno | `Foundry - chat` concentra el tiempo (69855 ms en 15 llamadas, p95 12839 ms). Le siguen las llamadas a `decision-1` de los guardrails (13803 ms, p95 10646 ms), que el workbook agrupa en «otro», y el MCP (10316 ms, casi todo en una sola llamada que falló). AI Search (1343 ms) y Cosmos DB (929 ms en 73 llamadas) casi no pesan |
+| Tools con error | `get_credit_profile` en `error` una vez (p95 10065 ms: es el «El servicio del banco no responde» de la sesión 9). Las demás (`simulate_installment`, `submit_loan_application`, `get_credit_profile`) en `ok`, y una `submit_loan_application` en `pending_approval` (3 ms: no llegó al MCP) |
+
+### ¿Qué optimizarías primero y por qué?
+
+El guardrail de salida. En el turno con tool, `guardrail.output` tardó 10.6 s, más que el propio modelo (7 s), y en el dashboard las llamadas a `decision-1` son el segundo costo después de `Foundry - chat`. Revisaría si conviene correrlo en paralelo con el streaming, o solo en las respuestas que lo necesitan (por ejemplo, las que traen datos de tools). Al modelo no se le puede bajar tanto sin cambiar de deployment. También sumaría una columna para `decision-1` en el panel «Dónde se va el tiempo de un turno», porque hoy queda escondido en «otro».
+
+### Conclusión
+
+Las trazas permiten ubicar cada turno por su `operation_Id` y ver su árbol completo: modelo, embeddings, AI Search, Cosmos DB, guardrails y MCP. Las dependencias de datos (AI Search, Cosmos DB, el MCP cuando responde) tardan milisegundos; el tiempo se va en el modelo y en los guardrails con `decision-1`. El error controlado queda registrado como `chat.decision` fallida con `agent.error = not_found`, sin llamar al modelo. Una sola corrida por caso: las latencias cambian entre corridas.
