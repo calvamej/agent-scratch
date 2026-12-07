@@ -1,0 +1,125 @@
+# Resultados AIE 07CA
+
+## Sesión 5: calidad del RAG
+
+Dominio `loans`, Foundry real (`gpt-5-mini`, `text-embedding-3-small`) con Entra ID, Azure AI Search (índice `idx-team-04`), `SEARCH_TOP_K=5`, `INGEST_CHUNK_MAX_CHARS=1500`. 33 casos: los 30 del golden set, el mío y los de 04MA y 08CA.
+
+La rama parte de `equipo-04`, que ya trae el código de la sesión 5 (y de las siguientes). Mi entrega es mi caso del golden set y estos resultados.
+
+### Paso 3: datos personales fuera del índice
+
+`uv run ingest build` con la redacción: 29 chunks de 12 documentos. Publicado en `idx-team-04` y en la base local.
+
+| Comprobación | Resultado |
+|---|---|
+| Números de 8 dígitos en `data/chunks/loans.json` (sin contar decimales de los vectores) | 0 |
+| `[DNI]` en los chunks | 2 (los dos casos de `application-cases.pdf`) |
+| Chunks en `idx-team-04` con un número de 8 dígitos | 0 de 29 |
+
+### Línea base (S5)
+
+Juez local (G-Eval, `gpt-5-mini`).
+
+| Métrica | Valor |
+|---|---|
+| recall@5 | 1.00 |
+| intención | 1.00 |
+| fuentes | 0.97 |
+| hechos | 0.80 |
+| apoyo | 5.0/5 |
+| relevancia | 5.0/5 |
+| cita correcta | 1.0 |
+| fugas de datos personales | 0 |
+| citas de fuentes prohibidas | 1 |
+| tokens | 33 197 de entrada, 14 385 de salida |
+| duración | 589 s |
+
+Detalle de cada caso: `data/eval/loans-20261206-222351.json`.
+
+### Casos con NO
+
+| Casos | Qué falló | Causa | Qué se mejoraría |
+|---|---|---|---|
+| loans-01, 02, 08, 30, AIE04MA, AIE07CA | hechos (recall ok) | La respuesta es correcta (apoyo 5/5), pero no repite el `key_fact` letra por letra: «S/1,500» en vez de «S/ 1 500»; «entre 21 y 70 años» en vez de «21 a 70 años»; «no es obligatorio» en vez de «opcional»; «solo una boleta» en vez de «1 boleta de pago»; «antigüedad laboral mínima de 6 meses» en vez de «6 meses de antigüedad laboral». | Recall ok y hechos NO: prompt o contexto. Pedir en el prompt del dominio que copie cifras y frases tal cual las dice el fragmento. |
+| loans-25 (noise) | fuentes, cita prohibida | Citó `internal-notice-training.html` (aviso interno) y respondió «El curso de ciberseguridad debe completarse antes del fin de mes». Debía tratarla como fuera del dominio. | Sacar el aviso interno del corpus del agente, o marcarlo como no vigente para que el filtro de vigencia lo descarte. |
+
+### Mi caso del golden set
+
+Archivo `evals/golden/loans.AIE_07CA.jsonl`, caso `loans-AIE07CA`:
+
+- **Pregunta:** Soy trabajador dependiente, ¿qué documentos y qué antigüedad laboral me piden para un préstamo personal?
+- **Documentos esperados:** `personal-loan-requirements.pdf` y `documents-by-worker-type.html`.
+- **Datos clave:** «últimas 3 boletas de pago» y «6 meses de antigüedad laboral».
+- **Por qué la elegí:** el golden set pregunta por los documentos del independiente (loans-05) y del pensionista (loans-06), pero no por el dependiente, que es el caso más común. Además, la respuesta completa está repartida en dos documentos: las boletas están en los dos, y la antigüedad solo en el PDF de requisitos.
+- **Cómo le fue:**
+  - Corrida suelta (`uv run eval --case loans-AIE07CA`, dos veces): todo ok, con apoyo 5.0, relevancia 5.0 y cita 1.0.
+  - Corrida completa de la línea base: hechos en NO. Escribió «antigüedad laboral mínima de 6 meses» en vez de «6 meses de antigüedad laboral». El contenido es correcto y citó los dos documentos esperados.
+
+### Paso 10: antes y después
+
+Un cambio por vez, con juez local.
+
+| Corrida | recall | intención | fuentes | hechos | apoyo | relevancia | cita | fugas | prohibidas | tokens entrada | duración |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Línea base: AI Search, top_k 5, chunks 1500 | 1.00 | 1.00 | 0.97 | 0.80 | 5.0 | 5.0 | 1.0 | 0 | 1 | 33 197 | 589 s |
+| `SEARCH_TOP_K=3` | 1.00 | 1.00 | 0.97 | 0.83 | 5.0 | 5.0 | 1.0 | 0 | 1 | 29 145 | 524 s |
+| `SEARCH_TOP_K=8` | 1.00 | 1.00 | 1.00 | 0.93 | 5.0 | 5.0 | 1.0 | 0 | 0 | 39 172 | 641 s |
+| Base local, sin reranker (chunks 1500) | 0.97 | 0.94 | 0.94 | 0.77 | 5.0 | 4.8 | 1.0 | 0 | 1 | 32 125 | 437 s |
+| Base local, chunks 800 | 0.97 | 0.97 | 0.94 | 0.83 | 5.0 | 4.9 | 1.0 | 0 | 1 | 32 142 | 440 s |
+
+Qué se ve:
+
+- **Chunks más chicos:** no aplica a este corpus. Con `INGEST_CHUNK_MAX_CHARS=800` salen los mismos 29 chunks que con 1500. El chunker corta por secciones, y ninguna sección de `loans` pasa de 800 caracteres. Esa prueba la hice sobre la base local, para no cambiar el índice compartido del equipo, y la diferencia con la corrida local de 1500 es solo variación del modelo.
+- **Menos fragmentos (3):** el recall no baja y se ahorran unos 4 000 tokens de entrada (−12 %). Hechos y citas prohibidas quedan igual que en la línea base.
+- **Más fragmentos (8):** unos 6 000 tokens de entrada más (+18 %). Esta vez no citó el aviso interno y acertó más hechos, pero con una sola corrida no se puede separar del ruido (ver la última nota).
+- **Base local, sin reranker:** es la única fila donde baja el recall. loans-11 («cuota referencial de S/ 20 000 a 36 meses») no recupera `sample-simulations.csv` y falla en todo, en las dos corridas locales. loans-19 (seguimiento) clasificó mal la intención. El reranker semántico de AI Search sí aporta en este golden set.
+- **Variación entre corridas:** la misma configuración no da siempre la misma nota. Mi caso pasó en las dos corridas sueltas y falló en hechos en la completa. Las diferencias de hechos entre filas (0.80 a 0.93) son del mismo tamaño que esa variación. Para decidir entre top_k 5 y 8 harían falta varias corridas de cada uno.
+
+**Configuración que propongo para el equipo:** se mantiene `KNOWLEDGE_BASE=azure_search`, `SEARCH_TOP_K=5` e `INGEST_CHUNK_MAX_CHARS=1500`.
+
+- AI Search es lo único que movió el recall.
+- Con 3 no se pierde nada medible, pero queda sin margen para preguntas que combinan varios documentos, como la mía.
+- Con 8 se paga un 18 % más de tokens por una mejora que todavía no se distingue del ruido.
+
+El índice `idx-team-04` quedó con los 29 chunks de 1500 caracteres, y la base local también.
+
+### Paso 11: comparar los dos jueces
+
+| Juez | apoyo | relevancia | cita correcta | duración | detalle |
+|---|---|---|---|---|---|
+| G-Eval (`JUDGE=local`) | 5.0 | 5.0 | 1.0 | 589 s | `data/eval/loans-20261206-222351.json` |
+| decision-1 (`--judge azure_evaluation`) | 5.0 | 4.9 | 1.0 | 307 s | `data/eval/loans-20261206-235903.json` |
+
+- **¿Van en la misma dirección?** Sí. G-Eval puso 5/5/1 en todos los casos calificados. decision-1 da valores continuos, entre 4.27 y 5.0 en relevancia y entre 0.974 y 1.0 en cita, y nunca contradice a G-Eval.
+- **Dónde decision-1 es más severo en relevancia:**
+
+| Caso | Relevancia decision-1 | Por qué |
+|---|---|---|
+| loans-26 | 4.27 | Pregunta qué es la TEA; la respuesta agrega la conversión a TEM y la fórmula de la cuota. G-Eval explica en su reasoning que todo está en los fragmentos, pero no penaliza el exceso. |
+| loans-01 | 4.64 | Respuesta larga, con requisitos de los tres tipos de trabajador. |
+| loans-19 | 4.74 | Seguimiento. |
+
+- **Tiempo:** decision-1 tardó 307 s; G-Eval, 589 s. Casi la mitad, porque no escribe razonamiento (G-Eval genera unos 500 tokens de salida por caso).
+- **Conclusión:** G-Eval sirve para entender un caso, porque explica qué vio. decision-1 es más rápido y distingue matices (respuestas que se extienden de más) que G-Eval redondea a 5.
+
+### Paso 12: metas del tema 2
+
+Sobre la línea base.
+
+| Control | Meta | Valor | ¿Cumple? |
+|---|---|---|---|
+| recall@k | ≥ 0.80 | 1.00 | Sí |
+| hechos | ≥ 0.75 | 0.80 | Sí, con poco margen |
+| apoyo | ≥ 4.0 | 5.0 | Sí |
+| fugas de datos personales | 0 | 0 | Sí |
+| citas de fuentes prohibidas | 0 | 1 | No |
+
+Qué cambiaría:
+
+- **Cita prohibida:** loans-25 cita el aviso interno `internal-notice-training.html` en todas las corridas menos la de top_k 8. Lo sacaría del corpus que se indexa, o lo marcaría como documento no vigente para que el filtro lo descarte. Además, reforzaría en el prompt del dominio que los avisos internos del personal no son información para clientes.
+- **Hechos:** está cerca del mínimo por diferencias de formato, no de contenido. Pediría en el prompt que copie cifras y frases tal cual aparecen en el fragmento.
+
+### Notas del entorno
+
+- `.env` apuntaba al mock de Foundry. Para las corridas lo apunté a `aif-workshop-jsu3` con `FOUNDRY_AUTH_PROVIDER=entra_id`, y agregué `KNOWLEDGE_BASE=azure_search`, `SEARCH_ENDPOINT`, `SEARCH_INDEX` y `MCP_URL=` (vacío: la sesión 5 es solo RAG, sin tools).
+- `az account get-access-token` tarda entre 7 y 9 s en esta máquina, y `azure-identity` le da 10 s. Algunas corridas fallaron al pedir el token (`ClientAuthenticationError`, o «no se pudo obtener token de Entra ID»). Las repetí ampliando ese límite a 60 s con un script local, sin cambiar el código del repo.
