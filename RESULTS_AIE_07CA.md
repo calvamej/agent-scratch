@@ -123,3 +123,41 @@ Qué cambiaría:
 
 - `.env` apuntaba al mock de Foundry. Para las corridas lo apunté a `aif-workshop-jsu3` con `FOUNDRY_AUTH_PROVIDER=entra_id`, y agregué `KNOWLEDGE_BASE=azure_search`, `SEARCH_ENDPOINT`, `SEARCH_INDEX` y `MCP_URL=` (vacío: la sesión 5 es solo RAG, sin tools).
 - `az account get-access-token` tarda entre 7 y 9 s en esta máquina, y `azure-identity` le da 10 s. Algunas corridas fallaron al pedir el token (`ClientAuthenticationError`, o «no se pudo obtener token de Entra ID»). Las repetí ampliando ese límite a 60 s con un script local, sin cambiar el código del repo.
+
+## Sesión 6 — Tools del MCP en el chat
+
+Dominio: `loans`. MCP: el mock (`http://127.0.0.1:8200/mcp`). El compartido (`bank-mcp`) no se probó: no tengo todavía su `MCP_URL` y `MCP_SCOPE`.
+
+### Tools de tu dominio
+
+| MCP | Tools que lista `dev/mcp/mcp_tools.py` |
+|---|---|
+| Mock | 3: `get_credit_profile` (consulta), `simulate_installment` (consulta), `submit_loan_application` (acción sensible). Con `DOMAIN=fraud` lista 4 distintas, sin ninguna de préstamos |
+| Compartido | No se probó (sin `MCP_URL` del compartido) |
+
+Llamadas directas al mock con `dev/mcp/mcp_tools.py`:
+
+- `simulate_installment amount=20000 term_months=24` → `monthly_installment: 985.64`, `total_paid: 23655.36`.
+- `get_credit_profile customer_id=CUS-1003` → banda C, máximo 10 000 PEN, 2 préstamos activos.
+- `submit_loan_application customer_id=CUS-1003 product=personal amount=20000 term_months=24` → `Error de la tool: El monto supera el máximo preaprobado (10000.00 PEN)`.
+
+### Conversación en `dev/chat.py` (paso 12)
+
+Agente local con Foundry (`gpt-5-mini`), Azure AI Search (`idx-team-04`) y el mock MCP. Una corrida por prueba. Las dos primeras van en la misma sesión; la tercera, en una sesión nueva. La última es una llamada directa con `dev/mcp/mcp_tools.py`, sin pasar por el chat.
+
+| Prueba | Mensaje | Tool pedida (`→`) | Qué pasó | Primer texto / respuesta completa (ms) |
+|---|---|---|---|---|
+| Consulta de tu dominio | Soy el cliente CUS-1002. ¿Cuál es mi perfil crediticio y cuánto es lo máximo que me pueden prestar? | `get_credit_profile` | Dio los datos de la tool: banda A, máximo S/ 80,000, 1 préstamo activo, endeudamiento 27 % | 14891 / 15035 |
+| Acción confirmada (misma sesión) | Quiero solicitar un préstamo personal de 8000 soles a 24 meses. Confirmo, registra la solicitud por favor. | `submit_loan_application` | No se ejecutó: quedó pendiente de aprobación. El asesor la rechazó en la consola y no se ejecutó | 23774 / 24424 |
+| Sin tool que la resuelva (sesión nueva) | Soy el cliente CUS-1002. ¿Cuántas cuotas me quedan por pagar de mi préstamo vehicular actual y cuándo vence la próxima? | `get_credit_profile` | Dijo que el perfil no trae cuotas pendientes ni fecha de vencimiento, y dio alternativas | 17859 / 18118 |
+| Tool de otro dominio | `get_cards customer_id=CUS-1001` | `get_cards`, llamada directa | `Unknown tool: 'get_cards'` | — |
+
+### ¿El modelo inventó algún dato cuando ninguna tool lo resolvía?
+
+No inventó datos del cliente: no dio número de cuotas ni fecha de vencimiento. Primero consultó el perfil, que no tiene esa información, y lo dijo. Sí ofreció «solicitar al asesor que consulte el detalle», una acción que ninguna tool de `loans` permite.
+
+En la acción confirmada, la respuesta empezó con «He registrado tu solicitud», aunque la tool devolvió que no se ejecutó ni se registró. Después aclaró que quedó pendiente de aprobación de un asesor.
+
+### Conclusión
+
+Con el mock, la separación por dominio funcionó (3 tools para `loans`, `Unknown tool` para una de otro dominio), la acción sensible no se ejecutó sin aprobación y no se inventaron datos del cliente. Falta cuidar el lenguaje: el modelo dice «registré» cuando la acción solo está pendiente, y ofrece acciones que no tiene. Las respuestas tardaron de 15 a 24 segundos. Es una sola corrida por prueba.
