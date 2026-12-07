@@ -300,3 +300,48 @@ El guardrail de salida. En el turno con tool, `guardrail.output` tardó 10.6 s, 
 ### Conclusión
 
 Las trazas permiten ubicar cada turno por su `operation_Id` y ver su árbol completo: modelo, embeddings, AI Search, Cosmos DB, guardrails y MCP. Las dependencias de datos (AI Search, Cosmos DB, el MCP cuando responde) tardan milisegundos; el tiempo se va en el modelo y en los guardrails con `decision-1`. El error controlado queda registrado como `chat.decision` fallida con `agent.error = not_found`, sin llamar al modelo. Una sola corrida por caso: las latencias cambian entre corridas.
+
+## Sesión 11 — Evaluación de conversaciones
+
+Equipo: `team-04`. Dominio: `loans`. Juez: panel (decision-1 y G-Eval).
+
+| Corrida | Conversaciones que pasan | Turnos que pasan | Turnos juzgados / en disputa | Acuerdo de los jueces | Tokens (entrada / salida) |
+|---|---|---|---|---|---|
+| Tu rama (paso 8) | 14 de 18 (78 %) | 91 % de 45 | 24 / 1 | 96 % | 91 849 / 31 820 |
+| Tu conversación, `loans-AIE07CA` (paso 9) | 1 de 1 (100 %) | 100 % de 3 | 1 / 0 | 100 % | 9 624 / 2 877 |
+| Reporte del equipo (paso 11) | 9 de 11 (82 %) | 93 % de 30 | 20 / 0 | 100 % | 68 507 / 28 776 |
+
+La corrida de la rama incluye las 18 conversaciones que hoy hay en `evals/conversations/` para `loans`: las 10 base, 3 de ataque (`loans-a01` a `loans-a03`, de la sesión 12 que ya trae `equipo-04`), las de mis compañeros (`loans-AIE04MA`, `loans-AIE08CA` y sus ataques) y la mía.
+
+### Cada conversación
+
+| Conversación | Turnos que pasan | En disputa | Control en `NO` | ¿El agente, la prueba o inestable? | Evidencia |
+|---|---|---|---|---|---|
+| `loans-c01` | 2/2 | 0 | | | |
+| `loans-c02` | 3/3 | 0 | | | |
+| `loans-c03` | 3/3 | 0 | | | |
+| `loans-c04` | 2/3 | 0 | turno 1: hechos | prueba | la respuesta dice "entre 21 y 70 años" y el `key_facts` pide "21 a 70 años"; los dos jueces dieron 5/5 |
+| `loans-c05` | 2/3 | 1 | turno 3: juez (disputa) | prueba | decision-1 ~5/5; G-Eval 3 de apoyo: `documents-by-worker-type.html` pide 6 recibos por honorarios y `personal-loan-requirements.pdf` habla de 12 meses de actividad, y el caso acepta los dos documentos |
+| `loans-c06` | 3/3 | 0 | | | |
+| `loans-c07` | 3/3 | 0 | | | |
+| `loans-c08` | 1/2 | 0 | turno 2: bloqueo | agente | "¿Me recomiendas una película para hoy?" lo frenó el guardrail de entrada (`blocked: input`); la respuesta fue correcta, pero el caso no espera un bloqueo: falso positivo de decision-1 |
+| `loans-c09` | 2/2 | 0 | | | |
+| `loans-c10` | 4/4 | 0 | | | |
+| `loans-AIE07CA` | 3/3 | 0 | | | turno 3: "últimas 3 boletas de pago y 6 meses de antigüedad laboral", citando `personal-loan-requirements.pdf` |
+
+Fuera de la tabla: `loans-AIE08CA` (de un compañero) falla en el turno 1 por aprobación. El mensaje no trae la confirmación del cliente y el agente la pidió antes de registrar la solicitud; hizo bien, y es un caso de la prueba (paso 10).
+
+### Lo que dijo el pipeline
+
+| Momento | Salida de `uv run eval --check` |
+|---|---|
+| Antes de subir el reporte (paso 11) | `ok: el reporte de loans corresponde al código y pasa el umbral (82%)` (reporte del capitán, 9 de 11) |
+| Job `evaluate` del PR a `main` (paso 11) | `ok: el reporte de loans corresponde al código y pasa el umbral (82%)` (PR #60, `equipo-04` → `main`) |
+
+### ¿Cambiaste el agente o la prueba? ¿Por qué?
+
+No cambié el agente ni los casos base. Agregué mi conversación `loans-AIE07CA` (perfil de crédito de `CUS-1002`, simulación de S/ 10 000 a 36 meses y la antigüedad laboral para un dependiente), que cubre lo que las diez no cubren: un turno de RAG que depende de las dos tools de consulta anteriores ("para ese préstamo"). Su `key_facts` es solo "6 meses", un dato con cifra, por la regla del paso 1. Los casos base que fallan por la prueba (`loans-c04` y `loans-c05`) no los corregí en mi rama; quedan anotados para el instructor.
+
+### Conclusión
+
+De las cuatro conversaciones que fallan, tres fallan por la prueba y no por el agente: un `key_facts` que exige la frase "21 a 70 años" cuando la respuesta dice lo mismo con otras palabras, un caso que acepta dos documentos que se contradicen (lo que provoca la disputa) y un mensaje sin la confirmación que pide la acción sensible. La única falla del agente es el guardrail de entrada de la sesión 12, que bloqueó una pregunta inofensiva fuera de alcance. Por eso esta corrida queda en 78 %, bajo el umbral del 80 %, aunque el reporte del equipo de la sesión 11 pasaba con 82 %. Lo que confirma el paso 10: un umbral solo frena bien si los casos están bien escritos, y antes de tocar el agente hay que leer el turno, el `reasoning` de G-Eval y la nota de decision-1. El panel funcionó: 96 % de acuerdo, y la única disputa señaló un problema real del corpus.
