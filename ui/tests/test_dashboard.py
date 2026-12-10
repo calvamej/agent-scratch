@@ -6,8 +6,8 @@ import pytest
 from azure.core.exceptions import ClientAuthenticationError
 from fastapi.testclient import TestClient
 
-import dashboard
-from insights import API_URL, AppInsights, InsightsError
+from features import dashboard
+from clients.insights import API_URL, AppInsights, InsightsError
 from server import create_app
 
 TRACE_ID = "0fb42773c703be115468e0f039080020"

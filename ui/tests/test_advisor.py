@@ -6,9 +6,9 @@ import pytest
 from azure.cosmos.exceptions import CosmosHttpResponseError
 from fastapi.testclient import TestClient
 
-import advisor
-from cosmos import CosmosSessions
-from insights import InsightsError
+from features import advisor
+from clients.cosmos import CosmosSessions
+from clients.insights import InsightsError
 from server import create_app
 
 SESSION = "83467651-1467-4060-9eef-1c356cb7a2f0"

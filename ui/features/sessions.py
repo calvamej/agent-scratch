@@ -8,7 +8,7 @@ import re
 from datetime import UTC, datetime, timedelta
 from typing import Any, Protocol
 
-from dashboard import HOST
+from features.dashboard import HOST
 
 TOOL_MEMORY_HEADER = "Datos que devolvieron las tools en ese turno"  # el mismo texto que escribe ChatService
 SESSION_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")

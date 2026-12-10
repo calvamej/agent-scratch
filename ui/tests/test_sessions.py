@@ -7,9 +7,9 @@ from azure.core.exceptions import ClientAuthenticationError
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 from fastapi.testclient import TestClient
 
-import sessions
-from cosmos import CosmosSessions
-from insights import InsightsError
+from features import sessions
+from clients.cosmos import CosmosSessions
+from clients.insights import InsightsError
 from server import create_app
 
 SESSION = "83467651-1467-4060-9eef-1c356cb7a2f0"

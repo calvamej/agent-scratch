@@ -7,7 +7,7 @@ import json
 from datetime import UTC, datetime
 from typing import Any, Protocol
 
-from sessions import TOOL_MEMORY_HEADER, parse_tool_memory
+from features.sessions import TOOL_MEMORY_HEADER, parse_tool_memory
 
 PENDING_LIMIT = 100
 

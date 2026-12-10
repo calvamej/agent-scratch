@@ -124,7 +124,7 @@ Cómo leerlo:
 
 ## Marca
 
-La paleta (negro, magenta y turquesa) está en las variables del inicio de `static/styles.css`; los colores de los gráficos, en `COLORS` de `static/dashboard.js`. Los tonos se estimaron a ojo desde el logo, no salen de una guía de marca. El logo de `static/credicorp-logo.svg` es una recreación en SVG hecha a mano: para usar el oficial, reemplaza ese archivo (o cambia el `src` en `index.html`). El rojo y el ámbar de los errores y bloqueos no cambian, porque tienen significado.
+La paleta (negro, magenta y turquesa) está en las variables del inicio de `static/css/styles.css`; los colores de los gráficos, en `COLORS` de `static/js/dashboard.js`. Los tonos se estimaron a ojo desde el logo, no salen de una guía de marca. El logo de `static/img/credicorp-logo.svg` es una recreación en SVG hecha a mano: para usar el oficial, reemplaza ese archivo (o cambia el `src` en `index.html`). El rojo y el ámbar de los errores y bloqueos no cambian, porque tienen significado.
 
 ## Pestaña Sesiones
 
@@ -171,24 +171,30 @@ No hay identidad de asesor: la decisión sale con tu sesión de Azure y el agent
 
 ```
 ui/
-├── server.py        servidor: sirve la página y reenvía /api/* (token de Entra incluido)
-├── insights.py      cliente de la API de consulta de Application Insights
-├── dashboard.py     las consultas KQL del dashboard y la forma de sus resultados
-├── sessions.py      lista de sesiones y unión de telemetría y texto
-├── advisor.py       acciones pendientes de todas las sesiones
-├── cosmos.py        lectura del historial en Cosmos DB
+├── server.py            punto de entrada: crea la app, sirve la página y reenvía /api/* (token de Entra incluido)
+├── clients/             acceso a las fuentes de datos
+│   ├── insights.py      API de consulta de Application Insights y token de Entra
+│   ├── cosmos.py        historial de sesiones y acciones pendientes en Cosmos DB
+│   └── customers.py     ficha de ejemplo del cliente y perfil crediticio desde el MCP
+├── features/            lógica de cada pestaña
+│   ├── dashboard.py     consultas KQL del dashboard y forma de sus resultados
+│   ├── sessions.py      lista de sesiones y unión de telemetría y texto
+│   └── advisor.py       acciones pendientes de todas las sesiones
 ├── static/
-│   ├── index.html   la página (pestañas Chat y Dashboard)
-│   ├── app.js       chat, SSE, aprobación del asesor, pestañas
-│   ├── charts.js    gráficos SVG sin librerías
-│   ├── dashboard.js dashboard y traza en cascada
-│   ├── sessions.js  lista de sesiones y conversación con traza
-│   ├── advisor.js   vista de asesor: acciones pendientes y decisión
-│   ├── styles.css   estilos y paleta (variables al inicio)
-│   ├── credicorp-logo.svg  logo de la cabecera
-│   └── credicorp-mark.svg  rombo del logo, usado como favicon
-└── tests/           tests del servidor y del dashboard
+│   ├── index.html       la página con las cuatro pestañas
+│   ├── js/
+│   │   ├── app.js       chat, SSE, pestañas y respuesta tras la decisión del asesor
+│   │   ├── charts.js    gráficos SVG sin librerías
+│   │   ├── dashboard.js dashboard y traza en cascada
+│   │   ├── sessions.js  lista de sesiones y conversación con traza
+│   │   └── advisor.js   acciones pendientes y decisión
+│   ├── css/styles.css   estilos y paleta (variables al inicio)
+│   └── img/             logo de la cabecera y rombo usado como favicon
+├── docs/img/            pantallazos de este README
+└── tests/               tests del servidor y de cada módulo
 ```
+
+`server.py` queda en la raíz de `ui/` para que el comando `uvicorn server:create_app --app-dir ui` no cambie. Los módulos de `clients/` y `features/` se importan como `from clients.insights import ...` y `from features import dashboard`. Los scripts de `static/js/` son globales, sin bundler: el orden de los `<script>` en `index.html` importa.
 
 API del servidor:
 

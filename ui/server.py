@@ -20,13 +20,11 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
-import advisor
-import dashboard
-import sessions
-from cosmos import CosmosSessions
-from customers import CustomerDirectory, mcp_credit_fetcher
-from insights import DEFAULT_APP_ID, AppInsights, InsightsError
-from insights import azure_token_provider as insights_token_provider
+from features import advisor, dashboard, sessions
+from clients.cosmos import CosmosSessions
+from clients.customers import CustomerDirectory, mcp_credit_fetcher
+from clients.insights import DEFAULT_APP_ID, AppInsights, InsightsError
+from clients.insights import azure_token_provider as insights_token_provider
 
 DEFAULT_AGENT_URL = "https://ca-agent-chat-04.icybush-2ea2dfc1.eastus2.azurecontainerapps.io"
 DEFAULT_AGENT_SCOPE = "api://75a6aac0-0069-4557-8390-88b0d3b011a3/.default"

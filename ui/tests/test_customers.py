@@ -2,8 +2,8 @@ import asyncio
 
 import pytest
 
-import customers
-from customers import CustomerDirectory
+from clients import customers
+from clients.customers import CustomerDirectory
 
 
 class Counter:

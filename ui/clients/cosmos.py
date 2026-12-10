@@ -12,7 +12,7 @@ from azure.cosmos import ContainerProxy, CosmosClient
 from azure.cosmos.exceptions import CosmosHttpResponseError, CosmosResourceNotFoundError
 from azure.identity import DefaultAzureCredential
 
-from insights import InsightsError
+from clients.insights import InsightsError
 
 DEFAULT_ENDPOINT = "https://cosmos-workshop-jsu3.documents.azure.com:443"
 DEFAULT_DATABASE = "workshop"
