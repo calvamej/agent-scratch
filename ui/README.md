@@ -64,7 +64,6 @@ El navegador solo habla con `ui/server.py`. El servidor pide los tokens con tu `
 - Cada tool sale como `→ nombre(argumentos)` con su estado: resultado, error, "NO SE EJECUTA, pendiente de aprobación" o rechazada. Se despliega para ver su contenido.
 - Fuentes citadas (documento y sección).
 - Tiempo hasta el primer texto, tiempo total, tokens y modelo.
-- Cuando el agente deja una acción sensible pendiente, aparece una tarjeta con **Aprobar** y **Rechazar** (`/chat/actions`). Después de decidir se ve el resultado de la tool y la respuesta del agente.
 - Aviso amarillo cuando un guardrail bloquea el mensaje o la respuesta.
 - Cuando el agente deja una acción sensible pendiente, el chat solo muestra "Pendiente de revisión por un asesor". **No hay botones de decisión en el chat:** el cliente no aprueba lo suyo. La decisión se toma en la pestaña Asesor.
 - Errores (HTTP o a mitad del streaming) en rojo, con su tipo y detalle.
@@ -90,7 +89,7 @@ Selector de rango (1 h, 6 h, 24 h, 7 d, 30 d) y botón **Refrescar**. Se carga l
 | Dónde se va el tiempo | Suma por categoría: Foundry chat, decision-1 (guardrails), embeddings, AI Search, Cosmos DB, MCP, credenciales |
 | Tools | Llamadas y p95 por tool y estado |
 | Guardrails | Revisiones y bloqueos de entrada y de salida |
-| Pedidos HTTP | Códigos de `/chat`, `/chat/stream`, `/chat/actions` y `/health` |
+| Pedidos HTTP | Códigos de `/chat`, `/chat/stream`, `/chat/actions` y `/health` del agente (no de la UI) |
 | Errores | Turnos fallidos y excepciones |
 | Turnos recientes | Los últimos 50. Clic en uno: traza en cascada con todos sus spans y sus atributos |
 
