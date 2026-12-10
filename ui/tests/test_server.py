@@ -66,7 +66,7 @@ def test_actions_forwards_the_decision_and_the_404():
         return httpx.Response(404, json={"error": "not_found", "detail": "no hay una acción pendiente x"})
 
     with make_client(handler) as client:
-        reply = client.post("/api/chat/actions", content='{"session_id":"s","action_id":"x","decision":"approve"}')
+        reply = client.post("/api/advisor/actions", content='{"session_id":"s","action_id":"x","decision":"approve"}')
     assert reply.status_code == 404
     assert reply.json()["error"] == "not_found"
 
@@ -98,7 +98,7 @@ def test_a_failed_token_is_a_401_that_says_to_run_az_login():
     assert "az login" in reply.json()["detail"]
 
 
-@pytest.mark.parametrize("path", ["/api/chat/stream", "/api/chat/actions"])
+@pytest.mark.parametrize("path", ["/api/chat/stream", "/api/advisor/actions"])
 def test_posts_only(path):
     with make_client(lambda request: httpx.Response(200, json={})) as client:
         assert client.get(path).status_code in (404, 405)

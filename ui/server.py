@@ -20,6 +20,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import advisor
 import dashboard
 import sessions
 from cosmos import CosmosSessions
@@ -45,7 +46,7 @@ def create_app(
     transport: httpx.AsyncBaseTransport | None = None,
     authenticated: bool = True,
     insights: dashboard.Insights | None = None,
-    history: sessions.History | None = None,
+    history: sessions.History | advisor.PendingSource | None = None,
 ) -> FastAPI:
     """Los parámetros existen para los tests; en uso normal todo sale de AGENT_URL y AGENT_SCOPE.
     AGENT_SCOPE vacío (o authenticated=False) llama al agente sin token, por ejemplo uno local."""
@@ -130,8 +131,13 @@ def create_app(
         upstream = await client.get("/health", headers=await auth_headers())
         return JSONResponse(status_code=upstream.status_code, content=_json_or_detail(upstream) | {"agent_url": base_url})
 
-    @app.post("/api/chat/actions")
-    async def actions(request: Request) -> Response:
+    @app.get("/api/advisor/pending")
+    async def advisor_pending() -> Response:
+        return JSONResponse(await advisor.load_pending(history))
+
+    @app.post("/api/advisor/actions")
+    async def advisor_decision(request: Request) -> Response:
+        """La decisión del asesor sobre una acción sensible. Es la única ruta que decide: la pestaña Chat no la usa."""
         upstream = await client.post("/chat/actions", content=await request.body(), headers=await auth_headers())
         return JSONResponse(status_code=upstream.status_code, content=_json_or_detail(upstream))
 

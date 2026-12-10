@@ -35,14 +35,32 @@ class CosmosSessions:
             return self._connect().read_item(item=session_id, partition_key=session_id)
         except CosmosResourceNotFoundError:
             return None
-        except ClientAuthenticationError as error:
-            raise InsightsError(401, "No se pudo obtener el token para Cosmos DB: corre az login.", "cosmos") from error
-        except CosmosHttpResponseError as error:
-            if error.status_code in (401, 403):
-                raise InsightsError(403, "Tu usuario no puede leer el historial en Cosmos DB: pide el rol "
-                                         "Cosmos DB Built-in Data Reader sobre el contenedor.", "cosmos") from error
-            raise InsightsError(502, f"Cosmos DB respondió HTTP {error.status_code}.", "cosmos") from error
+        except (ClientAuthenticationError, CosmosHttpResponseError) as error:
+            raise _failure(error) from error
+
+    def _pending(self, limit: int) -> list[dict[str, Any]]:
+        """Las sesiones con una acción sensible esperando al asesor, las más recientes primero, con sus últimos mensajes."""
+        query = ("SELECT TOP @limit c.id, c.pending, c._ts, ARRAY_SLICE(c.messages, -8) AS recent FROM c "
+                 "WHERE IS_DEFINED(c.pending) AND NOT IS_NULL(c.pending) ORDER BY c._ts DESC")
+        try:
+            return list(self._connect().query_items(query, parameters=[{"name": "@limit", "value": limit}],
+                                                    enable_cross_partition_query=True))
+        except (ClientAuthenticationError, CosmosHttpResponseError) as error:
+            raise _failure(error) from error
 
     async def read(self, session_id: str) -> dict[str, Any] | None:
         """El documento de la sesión, o None si no existe. El SDK es síncrono: va en un hilo."""
         return await asyncio.to_thread(self._read, session_id)
+
+    async def pending_actions(self, limit: int = 100) -> list[dict[str, Any]]:
+        return await asyncio.to_thread(self._pending, limit)
+
+
+def _failure(error: Exception) -> InsightsError:
+    if isinstance(error, ClientAuthenticationError):
+        return InsightsError(401, "No se pudo obtener el token para Cosmos DB: corre az login.", "cosmos")
+    status = getattr(error, "status_code", None)
+    if status in (401, 403):
+        return InsightsError(403, "Tu usuario no puede leer el historial en Cosmos DB: pide el rol "
+                                  "Cosmos DB Built-in Data Reader sobre el contenedor.", "cosmos")
+    return InsightsError(502, f"Cosmos DB respondió HTTP {status}.", "cosmos")
