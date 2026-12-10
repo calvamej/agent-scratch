@@ -54,6 +54,23 @@ El mock de Foundry, el agente y el chat corren cada uno en su propia terminal. `
 
 El paso a paso de cada sesión (configuración, ejecución, pruebas y problemas frecuentes) está en el repo de labs del workshop.
 
+## UI de prueba
+
+Página local para chatear con el agente desplegado en Azure, ver el dashboard, repasar sesiones y aprobar o rechazar solicitudes como asesor.
+
+![Pestaña Asesor](ui/docs/img/asesor.png)
+![Pestaña Chat](ui/docs/img/chat.png)
+
+Desde esta carpeta:
+
+```bash
+az login
+uv sync
+uv run uvicorn server:create_app --factory --app-dir ui --port 8501
+```
+
+Abre <http://127.0.0.1:8501>. Necesitas acceso al agente y a Application Insights del equipo. Las variables para apuntar a otro agente, los permisos, las demás pestañas y los problemas frecuentes están en [ui/README.md](ui/README.md).
+
 ## Arquitectura
 
 ```

@@ -9,6 +9,18 @@ Página web para conversar con el agente de préstamos sin la consola, ver sus t
 | **Sesiones** | Elegir una sesión por fecha y hora y ver la conversación tal como fue, con la traza de cada respuesta. |
 | **Asesor** | Ver las acciones sensibles que esperan decisión, de todas las sesiones, y aprobarlas o rechazarlas. Es el único lugar donde se decide. |
 
+![Pestaña Chat](docs/img/chat.png)
+*Chat: el cliente confirma la solicitud. La tool `submit_loan_application` no se ejecuta y el chat muestra "Pendiente de revisión por un asesor".*
+
+![Pestaña Asesor](docs/img/asesor.png)
+*Asesor: cada tarjeta trae el perfil del cliente, lo que se dijo y los botones Rechazar y Aprobar.*
+
+![Pestaña Dashboard](docs/img/dashboard.png)
+*Dashboard: latencia, tokens, bloqueos y errores del agente desde Application Insights.*
+
+![Pestaña Sesiones](docs/img/sesiones.png)
+*Sesiones: la lista de conversaciones y el detalle de cada una con sus tools y trazas.*
+
 Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la imagen que se despliega en Azure ni toca `src/agent/`.
 
 ## Requisitos
@@ -20,14 +32,24 @@ Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la
 - `uv sync` hecho. La UI no agrega dependencias.
 
 ## Cómo correrla
+La UI no se despliega en Azure: corre en tu máquina y llama al agente que sí está desplegado. Desde `agent-scratch/`:
+1. Inicia sesión en Azure. El servidor usa esa sesión para pedir los tokens de Entra ID del agente, Application Insights y Cosmos DB:
+   ```bash
+   az login
+   ```
+2. Instala las dependencias (solo la primera vez):
+   ```bash
+   uv sync
+   ```
+3. Levanta el servidor:
+   ```bash
+   uv run uvicorn server:create_app --factory --app-dir ui --port 8501
+   ```
+4. Abre <http://127.0.0.1:8501>. El indicador de arriba a la derecha debe decir "agente ok". Si sale en rojo, corre `az login` otra vez.
 
-Desde `agent-scratch/`:
+Para detener el servidor, `Ctrl+C`. Si expira la sesión de Azure, vuelve a correr `az login`; no hace falta reiniciar el servidor.
 
-```bash
-uv run uvicorn server:create_app --factory --app-dir ui --port 8501
-```
-
-Abre <http://127.0.0.1:8501>. Para entrar directo al dashboard: <http://127.0.0.1:8501/#dashboard>.
+Para entrar directo al dashboard: <http://127.0.0.1:8501/#dashboard>.
 
 Por defecto apunta al agente del equipo 04 en Azure. No hay selector en la página. Si necesitas otro destino, se cambia con variables de entorno al arrancar:
 
@@ -135,7 +157,9 @@ Cada tarjeta muestra:
 - Un aviso rojo si el monto **supera el máximo preaprobado**: aprobarla haría que el banco la rechace.
 - Lo último que dijo el cliente y lo último que respondió el agente, y **Ver conversación**, que abre la sesión completa en la pestaña Sesiones.
 
-**Rechazar** y **Aprobar** piden confirmación. Después se ve el resultado (por ejemplo `Registrada con el id LOA-9001`) y lo que el agente le dijo al cliente, en "Decididas desde que abriste la página" (esa lista vive solo en la página abierta). Si otra persona ya decidió la acción, la UI lo avisa y actualiza la lista.
+![Pestaña Asesor](docs/img/asesor.png)
+
+**Rechazar** y **Aprobar** piden confirmación. Al confirmar, el diálogo se cierra y la tarjeta pasa a "Aprobando… N s" mientras el agente registra la acción y le avisa al cliente. La pantalla no se bloquea: puedes decidir otras tarjetas o cambiar de pestaña. Si falla, el error aparece en la misma tarjeta. Después se ve el resultado (por ejemplo `Registrada con el id LOA-9001`) y lo que el agente le dijo al cliente, en "Decididas desde que abriste la página" (esa lista vive solo en la página abierta). Si otra persona ya decidió la acción, la UI lo avisa y actualiza la lista.
 
 **Ojo con dos cosas:**
 - **Aprobar ejecuta la acción de verdad** en el MCP al que apunte el agente de la UI. Contra el agente de Azure es el MCP compartido: la solicitud queda registrada.
