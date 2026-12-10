@@ -11,6 +11,7 @@ import os
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import httpx
 from azure.core.exceptions import ClientAuthenticationError
@@ -51,6 +52,7 @@ def create_app(
         token_provider = azure_token_provider(scope) if scope else None
     elif not authenticated:
         token_provider = None
+    agent_host = urlsplit(base_url).netloc  # el dashboard solo cuenta lo que llegó a este agente
     client = httpx.AsyncClient(base_url=base_url, timeout=TIMEOUT, transport=transport)
     if insights is None:  # el dashboard consulta Application Insights con el mismo az login; se crea sin pedir token todavía
         insights = AppInsights(os.environ.get("APPINSIGHTS_APP_ID", DEFAULT_APP_ID), insights_token_provider())
@@ -89,7 +91,7 @@ def create_app(
     async def dashboard_data(range: str = dashboard.DEFAULT_RANGE) -> Response:  # noqa: A002 (así se llama el parámetro de la URL)
         if range not in dashboard.RANGES:
             return failure(422, "invalid_range", f"range debe ser uno de: {', '.join(dashboard.RANGES)}")
-        return JSONResponse(await dashboard.load_dashboard(insights, range))
+        return JSONResponse(await dashboard.load_dashboard(insights, range, agent_host))
 
     @app.get("/api/dashboard/trace/{operation_id}")
     async def trace(operation_id: str) -> Response:

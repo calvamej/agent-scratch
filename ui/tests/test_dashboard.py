@@ -39,7 +39,7 @@ def test_dashboard_runs_every_panel_with_the_range_timespan_and_bin():
         reply = client.get("/api/dashboard?range=7d")
     body = reply.json()
     assert reply.status_code == 200
-    assert body["range"] == "7d" and body["bin"] == "6h"
+    assert body["range"] == "7d" and body["bin"] == "6h" and body["host"] == "agent.test"
     assert body["kpis"] == {"turns": 3, "errors": 1}  # una sola fila: el panel recibe un objeto, no una lista
     assert {"series", "by_intent", "time_breakdown", "tools", "guardrails", "http", "errors", "recent"} <= body.keys()
     assert len(fake.queries) == 9
@@ -130,3 +130,17 @@ def test_without_az_login_the_error_says_so():
     with pytest.raises(InsightsError) as error:
         asyncio.run(make_insights(lambda r: httpx.Response(200), no_token).query("print 1", "P1D"))
     assert error.value.status == 401 and "az login" in error.value.detail
+
+
+def test_every_panel_is_limited_to_requests_that_reached_the_deployed_agent():
+    fake = FakeInsights()
+    with client_with(fake) as client:
+        client.get("/api/dashboard")
+    for kql, _ in fake.queries:
+        assert 'url has "agent.test"' in kql  # un turno local (127.0.0.1) no entra en ninguna consulta
+
+
+@pytest.mark.parametrize("host", ['x" | take 1 //', "a b", "host;drop", ""])
+def test_a_host_that_could_alter_the_query_is_rejected(host):
+    with pytest.raises(ValueError):
+        asyncio.run(dashboard.load_dashboard(FakeInsights(), "24h", host))
