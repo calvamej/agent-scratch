@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agente de préstamos · Banco Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <strong>Agente de préstamos</strong>
+      <span class="muted">Banco Demo · equipo 04</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" role="tab" data-tab="chat" aria-selected="true">Chat</button>
+      <button class="tab" role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
+    </nav>
+    <div id="health" class="health" title="Estado del agente">
+      <span class="dot"></span><span id="health-text">comprobando…</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- Pestaña 1: chat -->
+    <section id="tab-chat" class="panel active">
+      <div class="chat-head">
+        <div class="muted">Sesión: <code id="session-id">nueva</code></div>
+        <button id="new-session" class="btn secondary" type="button">Nueva sesión</button>
+      </div>
+      <div id="messages" class="messages" aria-live="polite">
+        <div class="empty" id="empty">Escribe un mensaje para empezar. Cada turno muestra la intención, las tools que usó el agente, las fuentes y el consumo.</div>
+      </div>
+      <form id="composer" class="composer">
+        <textarea id="input" rows="1" maxlength="2000" placeholder="Escribe tu mensaje (Enter envía, Shift+Enter salto de línea)" required></textarea>
+        <button id="send" class="btn" type="submit">Enviar</button>
+      </form>
+    </section>
+
+    <!-- Pestaña 2: dashboard (se construye en un paso posterior) -->
+    <section id="tab-dashboard" class="panel">
+      <div class="placeholder">
+        <h2>Dashboard de trazas</h2>
+        <p class="muted">Próximamente: latencia, tokens y errores desde Application Insights.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
