@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Agente de préstamos · Banco Demo</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -37,15 +38,34 @@
       </form>
     </section>
 
-    <!-- Pestaña 2: dashboard (se construye en un paso posterior) -->
+    <!-- Pestaña 2: dashboard de trazas (Application Insights) -->
     <section id="tab-dashboard" class="panel">
-      <div class="placeholder">
-        <h2>Dashboard de trazas</h2>
-        <p class="muted">Próximamente: latencia, tokens y errores desde Application Insights.</p>
+      <div class="dash-toolbar">
+        <div id="dash-ranges" class="segmented" role="group" aria-label="Rango de tiempo">
+          <button type="button" data-range="1h">1 h</button>
+          <button type="button" data-range="6h">6 h</button>
+          <button type="button" data-range="24h" class="active">24 h</button>
+          <button type="button" data-range="7d">7 d</button>
+          <button type="button" data-range="30d">30 d</button>
+        </div>
+        <button id="dash-refresh" class="btn secondary" type="button">Refrescar</button>
+        <div class="dash-info">
+          <span id="dash-updated" class="muted small"></span>
+          <span class="muted small">Agente: <code id="dash-host">—</code> · fuente: Application Insights <code>appi-team-04</code></span>
+        </div>
       </div>
+      <div id="dash-content" class="dash-content">
+        <div class="banner info">Abre esta pestaña para consultar Application Insights.</div>
+      </div>
+      <dialog id="trace" class="trace">
+        <header><strong id="trace-title">Traza</strong><button id="trace-close" class="btn secondary" type="button">Cerrar</button></header>
+        <div id="trace-body"></div>
+      </dialog>
     </section>
   </main>
 
   <script src="app.js"></script>
+  <script src="charts.js"></script>
+  <script src="dashboard.js"></script>
 </body>
 </html>

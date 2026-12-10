@@ -320,6 +320,7 @@ function showTab(name) {
     panel.classList.toggle("active", panel.id === `tab-${name}`);
   });
   history.replaceState(null, "", `#${name}`);
+  document.dispatchEvent(new CustomEvent("tabchange", { detail: name }));
 }
 
 document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
