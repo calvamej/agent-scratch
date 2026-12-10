@@ -24,6 +24,7 @@ import advisor
 import dashboard
 import sessions
 from cosmos import CosmosSessions
+from customers import CustomerDirectory, mcp_credit_fetcher
 from insights import DEFAULT_APP_ID, AppInsights, InsightsError
 from insights import azure_token_provider as insights_token_provider
 
@@ -47,6 +48,7 @@ def create_app(
     authenticated: bool = True,
     insights: dashboard.Insights | None = None,
     history: sessions.History | advisor.PendingSource | None = None,
+    directory: advisor.Directory | None = None,
 ) -> FastAPI:
     """Los parámetros existen para los tests; en uso normal todo sale de AGENT_URL y AGENT_SCOPE.
     AGENT_SCOPE vacío (o authenticated=False) llama al agente sin token, por ejemplo uno local."""
@@ -62,6 +64,7 @@ def create_app(
         insights = AppInsights(os.environ.get("APPINSIGHTS_APP_ID", DEFAULT_APP_ID), insights_token_provider())
 
     history = history or CosmosSessions()  # abre la conexión recién al leer una sesión
+    directory = directory or CustomerDirectory(mcp_credit_fetcher())  # el MCP se consulta recién al listar acciones
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -133,7 +136,7 @@ def create_app(
 
     @app.get("/api/advisor/pending")
     async def advisor_pending() -> Response:
-        return JSONResponse(await advisor.load_pending(history))
+        return JSONResponse(await advisor.load_pending(history, directory))
 
     @app.post("/api/advisor/actions")
     async def advisor_decision(request: Request) -> Response:

@@ -7,7 +7,12 @@ const ADVISOR_POLL_MS = 20000;
 const OLD_ACTION_SECONDS = 24 * 3600;
 const PRODUCT_LABEL = { personal: "Préstamo personal", vehicular: "Préstamo vehicular", hipotecario: "Préstamo hipotecario" };
 
-const advisorState = { loading: false, again: false, items: [], done: [], loadedOnce: false };
+const advisorState = {
+  loading: false, again: false, items: [], done: [], loadedOnce: false,
+  busy: new Map(),    // acciones que se están decidiendo: clave → {decision, since}. La pantalla sigue libre mientras tanto
+  errors: new Map(),  // clave → mensaje de la última decisión que falló
+};
+const actionKey = (item) => `${item.session_id}:${item.action_id}`;
 
 const money = (value) => (value === null || value === undefined ? "—" : `S/ ${fmtInt(value)}`);
 
@@ -30,16 +35,46 @@ function setCount(count) {
 
 // ---------- tarjetas ----------
 
-function profileLine(item) {
-  const box = el("div", "ses-flags");
-  const profile = item.profile;
-  if (!profile) {
-    box.append(el("span", "muted small", "No se encontró el perfil del cliente en la conversación: verifícalo antes de decidir."));
-    return box;
+function fact(label, value) {
+  const node = el("div", "adv-fact");
+  node.append(el("span", "muted small", label), el("span", null, value || "—"));
+  return node;
+}
+
+/** Quién es el cliente y con qué perfil crediticio se evalúa. La ficha es de ejemplo; el perfil sale en vivo del MCP. */
+function profileBlock(item) {
+  const box = el("div", "adv-profile");
+
+  const ficha = item.customer && item.customer.ficha;
+  const who = el("div", "adv-profile-col");
+  who.append(el("div", "adv-profile-title", "Cliente"));
+  if (ficha) {
+    who.append(el("strong", null, ficha.full_name));
+    who.append(fact("Documento", ficha.document), fact("Correo", ficha.email), fact("Teléfono", ficha.phone), fact("Segmento", ficha.segment));
+    who.append(badge("ficha de ejemplo (mock)", "warn"));
+  } else {
+    who.append(el("span", "muted small", item.customer_id ? `Sin ficha de ejemplo para ${item.customer_id}.` : "La acción no trae código de cliente."));
   }
-  box.append(badge(`banda ${profile.score_band}`), badge(`máximo preaprobado ${money(profile.max_loan_amount)}`));
-  if (profile.debt_to_income !== undefined) box.append(badge(`endeudamiento ${Math.round(profile.debt_to_income * 100)} %`));
-  if (profile.active_loans !== undefined) box.append(badge(`${profile.active_loans} ${profile.active_loans === 1 ? "préstamo activo" : "préstamos activos"}`));
+
+  const credit = el("div", "adv-profile-col");
+  credit.append(el("div", "adv-profile-title", "Perfil crediticio"));
+  const profile = item.profile;
+  if (profile) {
+    const chips = el("div", "ses-flags");
+    chips.append(badge(`banda ${profile.score_band}`), badge(`máximo preaprobado ${money(profile.max_loan_amount)}`));
+    if (profile.debt_to_income !== undefined) chips.append(badge(`endeudamiento ${Math.round(profile.debt_to_income * 100)} %`));
+    if (profile.active_loans !== undefined) chips.append(badge(`${profile.active_loans} ${profile.active_loans === 1 ? "préstamo activo" : "préstamos activos"}`));
+    credit.append(chips);
+    if (profile.max_loan_amount && item.amount) credit.append(fact("Pide", `${Math.round((item.amount / profile.max_loan_amount) * 100)} % de su máximo`));
+    credit.append(el("span", "muted small", item.profile_source === "mcp"
+      ? "Consultado ahora en el MCP."
+      : "De la conversación: puede estar desactualizado."));
+  } else {
+    credit.append(el("span", "muted small", "No se encontró el perfil del cliente: verifícalo antes de decidir."));
+  }
+  if (item.customer && item.customer.credit_error) credit.append(el("span", "adv-warning small", item.customer.credit_error));
+
+  box.append(who, credit);
   return box;
 }
 
@@ -62,13 +97,15 @@ function buildCard(item) {
   sessionBadge.title = item.session_id;
   flags.append(sessionBadge);
   if (waitingNow(item) > OLD_ACTION_SECONDS) flags.append(badge("antigua: más de 24 h", "warn"));
-  card.append(flags, profileLine(item));
+  card.append(flags, profileBlock(item));
 
   if (item.exceeds_max) {
     card.append(el("div", "banner error", `El monto pedido supera el máximo preaprobado (${money(item.profile.max_loan_amount)}). Si la apruebas, el banco la va a rechazar al registrarla.`));
   }
   card.append(said("Lo que dijo el cliente", item.last_customer_message), said("Lo que respondió el agente", item.last_agent_message));
 
+  const key = actionKey(item);
+  const busy = advisorState.busy.get(key);
   const actions = el("div", "adv-actions");
   actions.append(el("code", null, `${item.name}(${formatArguments(item.arguments)})`));
   const view = el("button", "btn secondary small", "Ver conversación");
@@ -78,7 +115,18 @@ function buildCard(item) {
   view.addEventListener("click", () => { location.hash = "#sessions"; selectSession(item.session_id); });
   reject.addEventListener("click", () => askDecision(item, "reject"));
   approve.addEventListener("click", () => askDecision(item, "approve"));
-  actions.append(view, reject, approve);
+  if (busy) {
+    // la decisión viaja en segundo plano: la tarjeta lo dice y la pantalla sigue libre
+    card.classList.add("busy");
+    const status = el("div", "adv-busy");
+    status.append(el("span", "spin"), el("span", "adv-busy-text", ""));
+    status.dataset.key = key;
+    actions.append(view, status);
+    updateBusyText(status, busy);
+  } else {
+    actions.append(view, reject, approve);
+  }
+  if (advisorState.errors.has(key)) card.append(el("div", "banner error", advisorState.errors.get(key)));
   card.append(actions);
   return card;
 }
@@ -106,24 +154,31 @@ function askDecision(item, decision) {
       : "Rechazar no ejecuta nada: el agente le avisa al cliente que no se registró.");
   $("#confirm-error").replaceChildren();
   const ok = $("#confirm-ok");
-  const cancel = $("#confirm-cancel");
   ok.textContent = approving ? "Sí, aprobar" : "Sí, rechazar";
   ok.className = `btn ${approving ? "approve" : "reject"}`;
-  ok.disabled = cancel.disabled = false;
-
+  ok.disabled = false;
+  $("#confirm-cancel").disabled = false;
   // se reemplazan los manejadores en cada apertura: así nunca queda uno viejo apuntando a otra acción
-  cancel.onclick = () => dialog.close();
-  ok.onclick = async () => {
-    ok.disabled = cancel.disabled = true;
-    ok.textContent = "Enviando…";
-    const failure = await sendDecision(item, decision);
-    if (failure === null) { dialog.close(); return; }
-    $("#confirm-error").replaceChildren(el("div", "banner error", failure.message));
-    ok.disabled = cancel.disabled = false;
-    ok.textContent = approving ? "Reintentar aprobar" : "Reintentar rechazar";
-    if (failure.gone) { ok.disabled = true; loadAdvisor(true); }  // ya no está pendiente: no tiene sentido reintentar
-  };
+  $("#confirm-cancel").onclick = () => dialog.close();
+  ok.onclick = () => { dialog.close(); startDecision(item, decision); };  // el diálogo no espera la respuesta del agente
   dialog.showModal();
+}
+
+/** Lanza la decisión sin bloquear nada: la tarjeta pasa a "procesando" y se puede seguir trabajando con las demás. */
+async function startDecision(item, decision) {
+  const key = actionKey(item);
+  if (advisorState.busy.has(key)) return;
+  advisorState.errors.delete(key);
+  advisorState.busy.set(key, { decision, since: Date.now() });
+  renderPending();
+  startTicker();
+  const failure = await sendDecision(item, decision);
+  advisorState.busy.delete(key);
+  if (failure) {
+    advisorState.errors.set(key, failure.message);
+    if (failure.gone) loadAdvisor(true);  // ya no está pendiente: la lista se actualiza sola
+  }
+  renderPending();
 }
 
 /** null si se decidió; si no, {message, gone}. */
@@ -143,13 +198,29 @@ async function sendDecision(item, decision) {
     const gone = response.status === 404;
     return { message: gone ? "Esa acción ya no está pendiente (la decidió otra persona o la sesión cambió). Se actualizó la lista." : describeError(response.status, body), gone };
   }
-  advisorState.items = advisorState.items.filter((other) => other !== item);
+  advisorState.items = advisorState.items.filter((other) => actionKey(other) !== actionKey(item));
   advisorState.done.unshift({ item, decision, body, at: new Date() });
   setCount(advisorState.items.length);
-  renderPending();
   renderDone();
   loadAdvisor(true);
   return null;
+}
+
+// ---------- tiempo de espera de lo que está en proceso ----------
+
+let tickerId = null;
+
+function updateBusyText(node, busy) {
+  const seconds = Math.round((Date.now() - busy.since) / 1000);
+  node.querySelector(".adv-busy-text").textContent = `${busy.decision === "approve" ? "Aprobando" : "Rechazando"}… ${seconds} s (el agente le está avisando al cliente)`;
+}
+
+function startTicker() {
+  if (tickerId) return;
+  tickerId = setInterval(() => {
+    if (!advisorState.busy.size) { clearInterval(tickerId); tickerId = null; return; }
+    document.querySelectorAll(".adv-busy").forEach((node) => { const busy = advisorState.busy.get(node.dataset.key); if (busy) updateBusyText(node, busy); });
+  }, 1000);
 }
 
 function renderDone() {

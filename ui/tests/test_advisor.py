@@ -67,9 +67,20 @@ class FakePending:
         return None
 
 
-def client(history, handler=None):
+class FakeDirectory:
+    """El directorio de clientes de las pruebas: nunca sale a la red (el real consulta el MCP)."""
+
+    def __init__(self, profiles=None):
+        self.profiles_by_id, self.asked = profiles or {}, []
+
+    async def profiles(self, customer_ids):
+        self.asked.append(set(customer_ids))
+        return {cid: self.profiles_by_id[cid] for cid in customer_ids if cid in self.profiles_by_id}
+
+
+def client(history, handler=None, directory=None):
     transport = httpx.MockTransport(handler or (lambda request: httpx.Response(200, json={})))
-    return TestClient(create_app("http://agent.test", None, transport, False, _NoInsights(), history))
+    return TestClient(create_app("http://agent.test", None, transport, False, _NoInsights(), history, directory or FakeDirectory()))
 
 
 class _NoInsights:
@@ -141,3 +152,44 @@ def test_cosmos_pending_forbidden_says_which_role_is_missing():
     with pytest.raises(InsightsError) as raised:
         asyncio.run(CosmosSessions(QueryContainer(error=error)).pending_actions())
     assert raised.value.status == 403 and "Data Reader" in raised.value.detail
+
+
+# ---------- perfil del cliente ----------
+
+def found(customer="CUS-1002", maximum=80000.0, error=None, credit=True):
+    return {"customer_id": customer, "ficha": {"full_name": "Mateo Huamán Torres", "document": "****7350", "email": "m@correo.demo",
+                                                "phone": "+51 900 100 102", "segment": "personal"}, "ficha_source": "ejemplo",
+            "credit": {"customer_id": customer, "score_band": "B", "max_loan_amount": maximum, "active_loans": 2, "debt_to_income": 0.41} if credit else None,
+            "credit_error": error}
+
+
+def test_the_live_profile_replaces_the_one_from_the_conversation_and_recomputes_the_alert():
+    actions = advisor.build_pending([row(amount=30000)], NOW)  # la conversación decía máximo S/ 80 000
+    advisor.attach_customers(actions, {"CUS-1002": found(maximum=20000.0)})  # en el MCP ahora es S/ 20 000
+    [action] = actions
+    assert action["profile_source"] == "mcp" and action["profile"]["max_loan_amount"] == 20000.0
+    assert action["exceeds_max"] is True and action["customer"]["ficha"]["full_name"] == "Mateo Huamán Torres"
+    assert action["customer"]["ficha_source"] == "ejemplo"
+
+
+def test_when_the_mcp_fails_the_conversation_profile_is_kept_and_the_error_is_reported():
+    actions = advisor.build_pending([row()], NOW)
+    advisor.attach_customers(actions, {"CUS-1002": found(credit=False, error="No se pudo consultar el MCP: timeout")})
+    [action] = actions
+    assert action["profile_source"] == "conversación" and action["profile"]["max_loan_amount"] == 80000.0
+    assert "timeout" in action["customer"]["credit_error"]
+
+
+def test_the_pending_route_adds_the_customer_and_asks_once_per_customer():
+    directory = FakeDirectory({"CUS-1002": found(), "CUS-1003": found("CUS-1003")})
+    rows = [row(), row(session="11111111-1111-1111-1111-111111111111"), row(session="22222222-2222-2222-2222-222222222222", customer="CUS-1003")]
+    with client(FakePending(rows), directory=directory) as http:
+        body = http.get("/api/advisor/pending").json()
+    assert directory.asked == [{"CUS-1002", "CUS-1003"}]
+    assert all(action["customer"]["ficha"] for action in body["actions"])
+
+
+def test_the_list_works_when_the_directory_knows_nobody():
+    with client(FakePending([row()])) as http:
+        action = http.get("/api/advisor/pending").json()["actions"][0]
+    assert action["customer"] is None and action["profile_source"] == "conversación"

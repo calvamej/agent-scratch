@@ -62,6 +62,8 @@ def build_pending(rows: list[dict[str, Any]], now: datetime | None = None) -> li
             "requested_at": requested.isoformat(timespec="seconds"),
             "waiting_seconds": max(0, int((now - requested).total_seconds())),
             "profile": profile,
+            "profile_source": "conversación" if profile else None,
+            "customer": None,
             "exceeds_max": bool(amount is not None and maximum is not None and amount > maximum),
             "last_customer_message": next((str(m.get("content")) for m in reversed(recent) if m.get("role") == "user"), None),
             "last_agent_message": next((str(m.get("content")) for m in reversed(recent) if m.get("role") == "assistant"), None),
@@ -69,7 +71,26 @@ def build_pending(rows: list[dict[str, Any]], now: datetime | None = None) -> li
     return actions
 
 
-async def load_pending(source: PendingSource, now: datetime | None = None) -> dict[str, Any]:
+class Directory(Protocol):
+    async def profiles(self, customer_ids: set[str]) -> dict[str, dict[str, Any]]: ...
+
+
+def attach_customers(actions: list[dict[str, Any]], profiles: dict[str, dict[str, Any]]) -> None:
+    """Suma la ficha y el perfil crediticio en vivo. Si el MCP respondió, manda sobre el de la conversación (puede ser viejo)."""
+    for action in actions:
+        found = profiles.get(action["customer_id"] or "")
+        if not found:
+            continue
+        action["customer"] = {"ficha": found["ficha"], "ficha_source": found["ficha_source"], "credit_error": found["credit_error"]}
+        if found["credit"]:
+            action["profile"], action["profile_source"] = found["credit"], "mcp"
+            maximum = _number(found["credit"].get("max_loan_amount"))
+            action["exceeds_max"] = bool(action["amount"] is not None and maximum is not None and action["amount"] > maximum)
+
+
+async def load_pending(source: PendingSource, directory: Directory | None = None, now: datetime | None = None) -> dict[str, Any]:
     actions = build_pending(await source.pending_actions(PENDING_LIMIT), now)
+    if directory is not None and actions:
+        attach_customers(actions, await directory.profiles({a["customer_id"] for a in actions if a["customer_id"]}))
     return {"count": len(actions), "limit": PENDING_LIMIT, "actions": actions,
             "generated_at": (now or datetime.now(UTC)).isoformat(timespec="seconds")}

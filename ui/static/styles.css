@@ -216,6 +216,20 @@ dialog.trace header strong { overflow-wrap: anywhere; font-size: 13px; }
 .adv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
 .adv-actions code { margin-right: auto; overflow-wrap: anywhere; }
 .adv-done-row { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+/* perfil del cliente en la tarjeta del asesor */
+.adv-profile { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fafbfc; }
+.adv-profile-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; align-items: flex-start; }
+.adv-profile-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.adv-fact { display: flex; gap: 8px; font-size: 13px; }
+.adv-fact .muted { min-width: 68px; }
+.adv-fact span:last-child { overflow-wrap: anywhere; }
+.adv-warning { color: var(--warn); }
+@media (max-width: 640px) { .adv-profile { grid-template-columns: 1fr; } }
+/* decisión en curso */
+.adv-card.busy { border-color: #c5d8ff; background: #fbfdff; }
+.adv-busy { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.spin { width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--pink); border-radius: 50%; animation: spin 0.8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
 dialog.confirm { width: min(460px, 92vw); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
 dialog.confirm::backdrop { background: rgba(16, 24, 40, 0.45); }
 dialog.confirm h3 { margin: 0 0 8px; }
