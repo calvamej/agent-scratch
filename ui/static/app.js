@@ -324,7 +324,9 @@ function showTab(name) {
 }
 
 document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
-showTab(location.hash === "#dashboard" ? "dashboard" : "chat");
+const TABS = ["chat", "dashboard", "sessions"];
+showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "chat");
+window.addEventListener("hashchange", () => { if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1)); });
 
 // ---------- estado del agente ----------
 

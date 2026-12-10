@@ -7,7 +7,7 @@ const BIN_MS = { "5m": 5 * 60e3, "15m": 15 * 60e3, "1h": 3600e3, "6h": 6 * 3600e
 const RANGE_MS = { "1h": 3600e3, "6h": 6 * 3600e3, "24h": 86400e3, "7d": 7 * 86400e3, "30d": 30 * 86400e3 };
 const COLORS = { p50: "#22cfc2", p95: "#e5389b", ok: "#22cfc2", error: "#d92d20", blocked: "#f5b301", input: "#4fb3d9", output: "#e5389b" };  // paleta del logo de Credicorp; rojo y ámbar conservan su significado
 
-const dashboardState = { range: "24h", loading: false, loadedOnce: false };
+const dashboardState = { range: "24h", loading: false, again: false, loadedOnce: false };
 
 // ---------- formatos ----------
 
@@ -307,8 +307,9 @@ async function openTrace(operationId) {
 // ---------- carga ----------
 
 async function loadDashboard() {
-  if (dashboardState.loading) return;
+  if (dashboardState.loading) { dashboardState.again = true; return; }  // cambió el rango mientras cargaba: se repite al terminar
   dashboardState.loading = true;
+  dashboardState.again = false;
   const refresh = $("#dash-refresh");
   refresh.disabled = true;
   $("#dash-updated").textContent = "consultando Application Insights…";
@@ -324,6 +325,7 @@ async function loadDashboard() {
   } finally {
     dashboardState.loading = false;
     refresh.disabled = false;
+    if (dashboardState.again) loadDashboard();
   }
 }
 

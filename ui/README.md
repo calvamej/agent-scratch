@@ -1,11 +1,12 @@
 # UI de prueba del agente
 
-Página web para conversar con el agente de préstamos sin la consola, y para ver sus trazas en un dashboard. Son dos pestañas:
+Página web para conversar con el agente de préstamos sin la consola, ver sus trazas en un dashboard y repasar cualquier conversación con la traza de cada turno. Son tres pestañas:
 
 | Pestaña | Para qué |
 |---|---|
 | **Chat** | Conversar con el agente desplegado en Azure. Muestra la intención, las tools que usó, las fuentes, el consumo y los botones de aprobación del asesor. |
 | **Dashboard** | Medir latencia, tokens, errores, tools y guardrails con los datos de Application Insights, y abrir la traza de cada turno. |
+| **Sesiones** | Elegir una sesión por fecha y hora y ver la conversación tal como fue, con la traza de cada respuesta. |
 
 Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la imagen que se despliega en Azure ni toca `src/agent/`.
 
@@ -13,7 +14,8 @@ Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la
 
 - `az login` con tu usuario.
 - Acceso al agente desplegado (estar en el grupo del equipo, igual que para `dev/chat.py`).
-- Para el Dashboard: rol de lector (`Monitoring Reader` o `Reader`) sobre `appi-team-04`.
+- Para el Dashboard y Sesiones: rol de lector (`Monitoring Reader` o `Reader`) sobre `appi-team-04`.
+- Para el texto de las sesiones: poder leer el contenedor de Cosmos DB `team-04` (rol `Cosmos DB Built-in Data Reader`). Tu usuario ya puede.
 - `uv sync` hecho. La UI no agrega dependencias.
 
 ## Cómo correrla
@@ -33,6 +35,7 @@ Por defecto apunta al agente del equipo 04 en Azure. No hay selector en la pági
 | `AGENT_URL` | Dirección del agente | `https://ca-agent-chat-04.icybush-2ea2dfc1.eastus2.azurecontainerapps.io` |
 | `AGENT_SCOPE` | Scope de Entra de la app que protege al agente. Vacío: se llama sin token | `api://75a6aac0-0069-4557-8390-88b0d3b011a3/.default` |
 | `APPINSIGHTS_APP_ID` | Id de la aplicación de Application Insights | `ba1fd944-8049-4ef8-a552-91d9a6f51de7` (`appi-team-04`) |
+| `COSMOS_ENDPOINT`, `COSMOS_DATABASE`, `COSMOS_CONTAINER` | Dónde está el historial de las sesiones | `https://cosmos-workshop-jsu3.documents.azure.com:443`, `workshop`, `team-04` |
 
 Ejemplo con un agente local (el MCP y Foundry deben estar levantados aparte):
 
@@ -46,8 +49,9 @@ uv run uvicorn server:create_app --factory --app-dir ui --port 8501
 ```
 Navegador ──► ui/server.py ──► agente (Azure)        chat, aprobaciones, /health
  (HTML + JS)  sirve la página  + token de Entra
-              └────────────► Application Insights    dashboard (API de consulta KQL)
-                             + token de Entra
+              ├────────────► Application Insights    dashboard y lista de sesiones (KQL)
+              │                            + token de Entra
+              └────────────► Cosmos DB               texto de cada sesión (historial)
 ```
 
 El navegador solo habla con `ui/server.py`. El servidor pide los tokens con tu `az login` y los agrega a cada llamada, así que el token nunca llega a la página y no hace falta CORS.
@@ -100,6 +104,27 @@ Cómo leerlo:
 
 La paleta (negro, magenta y turquesa) está en las variables del inicio de `static/styles.css`; los colores de los gráficos, en `COLORS` de `static/dashboard.js`. Los tonos se estimaron a ojo desde el logo, no salen de una guía de marca. El logo de `static/credicorp-logo.svg` es una recreación en SVG hecha a mano: para usar el oficial, reemplaza ese archivo (o cambia el `src` en `index.html`). El rojo y el ámbar de los errores y bloqueos no cambian, porque tienen significado.
 
+## Pestaña Sesiones
+
+Para repasar una conversación tal como fue y ver la traza de cada respuesta.
+
+**Filtros.** Rango (1 h, 6 h, 24 h, 7 d, 30 d) **o** fecha y hora exactas con **Desde**, **Hasta** y **Aplicar fechas** (hora local de tu navegador; el servidor las convierte a UTC; máximo 90 días). Además, búsqueda por id de sesión y "Solo con problemas" (errores, bloqueos o acción pendiente). Muestra hasta 200 sesiones, las más recientes primero.
+
+**Lista.** Por sesión: inicio, turnos (incluye decisiones del asesor), duración, id corto, intenciones y marcas de error, bloqueo y acción pendiente. Pasa el mouse sobre una fila para ver el id completo y la última actividad.
+
+**Conversación.** Al elegir una sesión se ven las burbujas en orden. En cada respuesta del agente:
+- Intención, aviso de guardrail y la acción que pidió.
+- Las tools con sus argumentos y su resultado (el resultado viene recortado a 600 caracteres).
+- Duración, tokens, llamadas al modelo y cuántas fuentes citó (solo el número: el agente no guarda cuáles).
+- **Ver traza**: el mismo árbol de spans del dashboard.
+
+Las decisiones del asesor salen como una franja ("Asesor aprobó la acción") seguida de la respuesta del agente. Si la sesión terminó con una acción sin decidir, aparece una tarjeta al final.
+
+**De dónde sale cada dato.** El texto está en Cosmos DB y las horas, métricas y trazas en Application Insights, que no guarda el texto a propósito. El servidor los une por orden (Cosmos no guarda hora por mensaje). Por eso:
+- Un mensaje bloqueado por el guardrail de entrada, o un turno que falló antes de guardarse, no tiene texto en ninguna parte: se muestra como "mensaje bloqueado" o "no disponible", con su traza.
+- Si el texto no coincide con los turnos de la telemetría, la sesión se marca "no se pudo alinear" y se muestran los mensajes en orden y, aparte, los turnos con su traza.
+- Si la sesión no está en Cosmos, se muestra solo la telemetría.
+
 ## Estructura
 
 ```
@@ -107,11 +132,14 @@ ui/
 ├── server.py        servidor: sirve la página y reenvía /api/* (token de Entra incluido)
 ├── insights.py      cliente de la API de consulta de Application Insights
 ├── dashboard.py     las consultas KQL del dashboard y la forma de sus resultados
+├── sessions.py      lista de sesiones y unión de telemetría y texto
+├── cosmos.py        lectura del historial en Cosmos DB
 ├── static/
 │   ├── index.html   la página (pestañas Chat y Dashboard)
 │   ├── app.js       chat, SSE, aprobación del asesor, pestañas
 │   ├── charts.js    gráficos SVG sin librerías
 │   ├── dashboard.js dashboard y traza en cascada
+│   ├── sessions.js  lista de sesiones y conversación con traza
 │   ├── styles.css   estilos y paleta (variables al inicio)
 │   ├── credicorp-logo.svg  logo de la cabecera
 │   └── credicorp-mark.svg  rombo del logo, usado como favicon
@@ -127,6 +155,8 @@ API del servidor:
 | `POST /api/chat/actions` | `/chat/actions` del agente |
 | `GET /api/dashboard?range=24h` | Todos los paneles del dashboard |
 | `GET /api/dashboard/trace/{operation_id}` | Spans de un turno (`operation_id` de 32 caracteres hexadecimales) |
+| `GET /api/sessions` | Lista de sesiones. Parámetros: `range` o `start` y `end` (ISO 8601), `q`, `problems` |
+| `GET /api/sessions/{session_id}` | La conversación de una sesión (`session_id` UUID en minúsculas) |
 
 ## Tests
 
@@ -146,12 +176,15 @@ Los tests usan transportes simulados: no llaman a Azure. `pytest` ignora `ui/tes
 | Dashboard: "Tu usuario no puede leer appi-team-04" | Falta el rol `Monitoring Reader` (o `Reader`) sobre el recurso. Pídelo a plataforma |
 | El primer mensaje tarda mucho o falla por tiempo | Arranque en frío de la Container App, o `az` tardando en dar el token (7 a 9 s en algunas máquinas). Repite el mensaje |
 | Una tool sale con error "El servicio del banco no responde" | Error transitorio del MCP compartido, no de la UI. El agente no inventa datos y lo explica |
+| Sesiones: "Tu usuario no puede leer el historial en Cosmos DB" | Falta el rol `Cosmos DB Built-in Data Reader` sobre el contenedor `team-04` |
+| Sesiones: la conversación sale "sin alinear" | Hay mensajes guardados que no corresponden a los turnos de la telemetría (por ejemplo, un turno cuya telemetría venció). Los mensajes se muestran igual, sin botones de traza por burbuja |
 | Dashboard sin datos en 24 h | No hubo turnos en el agente desplegado. Prueba 7 d o 30 d, o manda un mensaje desde Chat |
 | `address already in use` | Ya hay algo en el puerto 8501. Usa `--port 8502` |
 
 ## Límites conocidos
 
 - El dashboard filtra por la URL del agente. Si apuntas la UI a un agente local, filtra por `127.0.0.1:8000` y solo verá turnos que lleguen a esa dirección con telemetría activa. No lo he probado.
-- No hay historial persistente: al recargar la página se pierde la conversación en pantalla (el agente conserva la sesión en Cosmos DB, pero la UI no la reabre).
+- La pestaña Chat no reabre sesiones: al recargar la página se pierde la conversación en pantalla. Para repasar una anterior usa la pestaña Sesiones.
+- La pestaña Sesiones muestra las conversaciones completas de todos los que usan el agente desplegado, no solo las tuyas.
 - Sin autenticación propia: cualquiera que abra el puerto 8501 en tu máquina usa tu sesión de Azure. Corre el servidor solo en `127.0.0.1` (valor por defecto de `uvicorn`).
 - Probada en Chrome. No se revisó la vista en móvil.

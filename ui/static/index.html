@@ -19,6 +19,7 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" role="tab" data-tab="chat" aria-selected="true">Chat</button>
       <button class="tab" role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
+      <button class="tab" role="tab" data-tab="sessions" aria-selected="false">Sesiones</button>
     </nav>
     <div id="health" class="health" title="Estado del agente">
       <span class="dot"></span><span id="health-text">comprobando…</span>
@@ -60,15 +61,47 @@
       <div id="dash-content" class="dash-content">
         <div class="banner info">Abre esta pestaña para consultar Application Insights.</div>
       </div>
-      <dialog id="trace" class="trace">
+    </section>
+    <!-- Pestaña 3: sesiones (conversación + traza de cada turno) -->
+    <section id="tab-sessions" class="panel">
+      <div class="dash-toolbar">
+        <div id="ses-ranges" class="segmented" role="group" aria-label="Rango de tiempo">
+          <button type="button" data-range="1h">1 h</button>
+          <button type="button" data-range="6h">6 h</button>
+          <button type="button" data-range="24h" class="active">24 h</button>
+          <button type="button" data-range="7d">7 d</button>
+          <button type="button" data-range="30d">30 d</button>
+        </div>
+        <label class="field">Desde <input id="ses-start" type="datetime-local" step="60"></label>
+        <label class="field">Hasta <input id="ses-end" type="datetime-local" step="60"></label>
+        <button id="ses-apply" class="btn secondary" type="button">Aplicar fechas</button>
+        <input id="ses-search" class="search" type="search" placeholder="Buscar por id de sesión" aria-label="Buscar por id de sesión">
+        <label class="check"><input id="ses-problems" type="checkbox"> Solo con problemas</label>
+        <button id="ses-refresh" class="btn secondary" type="button">Refrescar</button>
+        <span id="ses-updated" class="muted small dash-info"></span>
+      </div>
+      <div id="ses-banner"></div>
+      <div class="sessions-layout">
+        <section class="card">
+          <h3>Sesiones</h3>
+          <p class="muted small" id="ses-count">—</p>
+          <div id="ses-list" class="ses-list"></div>
+        </section>
+        <section class="card">
+          <div id="ses-detail"><div class="chart-empty">Elige una sesión de la lista para ver la conversación.</div></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="trace" class="trace">
         <header><strong id="trace-title">Traza</strong><button id="trace-close" class="btn secondary" type="button">Cerrar</button></header>
         <div id="trace-body"></div>
       </dialog>
-    </section>
-  </main>
 
   <script src="app.js"></script>
   <script src="charts.js"></script>
   <script src="dashboard.js"></script>
+  <script src="sessions.js"></script>
 </body>
 </html>
