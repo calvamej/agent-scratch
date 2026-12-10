@@ -158,59 +158,13 @@ function addUsage(view, usage, firstTextMs, totalMs) {
   view.wrapper.append(el("div", "usage", parts.join(" · ")));
 }
 
-function addApproval(view, action) {
-  const card = el("div", "approval");
-  card.append(el("h4", null, "Acción sensible pendiente de aprobación"));
+/** El cliente no decide nada: ve que su solicitud espera a un asesor, que la decide en la pestaña Asesor. */
+function addPendingNote(view, action) {
+  const card = el("div", "approval done");
+  card.append(el("h4", null, "Pendiente de revisión por un asesor"));
   card.append(el("code", null, `${action.name}(${formatArguments(action.arguments)})`));
-  const buttons = el("div", "actions");
-  const approve = el("button", "btn approve", "Aprobar");
-  const reject = el("button", "btn reject", "Rechazar");
-  approve.type = reject.type = "button";
-  buttons.append(approve, reject);
-  card.append(buttons);
+  card.append(el("p", "muted small", "Todavía no se ejecutó. Un asesor la aprueba o la rechaza desde la pestaña Asesor."));
   view.wrapper.append(card);
-  const decide = (decision) => resolveAction(card, buttons, action, decision);
-  approve.addEventListener("click", () => decide("approve"));
-  reject.addEventListener("click", () => decide("reject"));
-}
-
-async function resolveAction(card, buttons, action, decision) {
-  buttons.querySelectorAll("button").forEach((button) => { button.disabled = true; });
-  const sentAt = performance.now();
-  let response;
-  try {
-    response = await fetch("/api/chat/actions", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: state.sessionId, action_id: action.id, decision }),
-    });
-  } catch {
-    showNetworkError();
-    buttons.querySelectorAll("button").forEach((button) => { button.disabled = false; });
-    return;
-  }
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    const view = newAgentMessage();
-    view.bubble.classList.add("error");
-    view.bubble.textContent = describeError(response.status, body);
-    buttons.querySelectorAll("button").forEach((button) => { button.disabled = false; });
-    scrollDown();
-    return;
-  }
-  card.classList.add("done");
-  card.querySelector("h4").textContent = decision === "approve" ? "Acción aprobada por el asesor" : "Acción rechazada por el asesor";
-  buttons.remove();
-  const view = newAgentMessage();
-  for (const tool of body.tools || []) {
-    addToolResult(view, { id: tool.call.id, name: tool.call.name, status: tool.status, content: tool.content });
-    view.toolNodes.get(tool.call.id).node.querySelector("summary code").textContent =
-      `→ ${tool.call.name}(${formatArguments(tool.call.arguments)})`;
-  }
-  setIntent(view, body.intent);
-  view.bubble.textContent = body.answer;
-  addUsage(view, body.usage, null, Math.round(performance.now() - sentAt));
-  scrollDown();
 }
 
 function showNetworkError() {
@@ -259,7 +213,7 @@ async function sendMessage(text) {
           }
           addSources(view, data.citations || []);
           addUsage(view, data.usage, firstTextMs, Math.round(performance.now() - sentAt));
-          if (data.pending_action) addApproval(view, data.pending_action);
+          if (data.pending_action) addPendingNote(view, data.pending_action);
           break;
         case "error":  // el 200 ya se envió: la falla viaja como un evento más
           view.bubble.classList.add("error");
@@ -324,7 +278,7 @@ function showTab(name) {
 }
 
 document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => showTab(tab.dataset.tab)));
-const TABS = ["chat", "dashboard", "sessions"];
+const TABS = ["chat", "dashboard", "sessions", "advisor"];
 showTab(TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "chat");
 window.addEventListener("hashchange", () => { if (TABS.includes(location.hash.slice(1))) showTab(location.hash.slice(1)); });
 

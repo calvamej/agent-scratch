@@ -1,12 +1,13 @@
 # UI de prueba del agente
 
-Página web para conversar con el agente de préstamos sin la consola, ver sus trazas en un dashboard y repasar cualquier conversación con la traza de cada turno. Son tres pestañas:
+Página web para conversar con el agente de préstamos sin la consola, ver sus trazas en un dashboard y repasar cualquier conversación con la traza de cada turno. Son cuatro pestañas:
 
 | Pestaña | Para qué |
 |---|---|
 | **Chat** | Conversar con el agente desplegado en Azure. Muestra la intención, las tools que usó, las fuentes, el consumo y los botones de aprobación del asesor. |
 | **Dashboard** | Medir latencia, tokens, errores, tools y guardrails con los datos de Application Insights, y abrir la traza de cada turno. |
 | **Sesiones** | Elegir una sesión por fecha y hora y ver la conversación tal como fue, con la traza de cada respuesta. |
+| **Asesor** | Ver las acciones sensibles que esperan decisión, de todas las sesiones, y aprobarlas o rechazarlas. Es el único lugar donde se decide. |
 
 Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la imagen que se despliega en Azure ni toca `src/agent/`.
 
@@ -65,13 +66,13 @@ El navegador solo habla con `ui/server.py`. El servidor pide los tokens con tu `
 - Tiempo hasta el primer texto, tiempo total, tokens y modelo.
 - Cuando el agente deja una acción sensible pendiente, aparece una tarjeta con **Aprobar** y **Rechazar** (`/chat/actions`). Después de decidir se ve el resultado de la tool y la respuesta del agente.
 - Aviso amarillo cuando un guardrail bloquea el mensaje o la respuesta.
+- Cuando el agente deja una acción sensible pendiente, el chat solo muestra "Pendiente de revisión por un asesor". **No hay botones de decisión en el chat:** el cliente no aprueba lo suyo. La decisión se toma en la pestaña Asesor.
 - Errores (HTTP o a mitad del streaming) en rojo, con su tipo y detalle.
 - Indicador de estado del agente (`/health`) arriba a la derecha, cada 30 s.
 - **Nueva sesión** vacía la conversación y empieza otro `session_id`.
 
 Enter envía el mensaje y Shift+Enter hace un salto de línea. El límite es de 2 000 caracteres, como el de la API.
 
-Ojo: **Aprobar** ejecuta la acción de verdad en el MCP al que apunte el agente. Contra el agente de Azure es el MCP compartido, y la solicitud queda registrada.
 
 ## Pestaña Dashboard
 
@@ -125,6 +126,24 @@ Las decisiones del asesor salen como una franja ("Asesor aprobó la acción") se
 - Si el texto no coincide con los turnos de la telemetría, la sesión se marca "no se pudo alinear" y se muestran los mensajes en orden y, aparte, los turnos con su traza.
 - Si la sesión no está en Cosmos, se muestra solo la telemetría.
 
+## Pestaña Asesor
+
+Las acciones sensibles que esperan decisión, de **todas** las sesiones, separadas del chat del cliente. El número junto al nombre de la pestaña es la cantidad pendiente y se actualiza solo cada 20 s.
+
+Cada tarjeta muestra:
+- Quién la pide (`CUS-xxxx`), qué pide (producto, monto y plazo) y desde cuándo espera (marca "antigua" si pasa de 24 h).
+- El perfil con que el agente la armó (banda, máximo preaprobado, endeudamiento, préstamos activos), tomado de la conversación.
+- Un aviso rojo si el monto **supera el máximo preaprobado**: aprobarla haría que el banco la rechace.
+- Lo último que dijo el cliente y lo último que respondió el agente, y **Ver conversación**, que abre la sesión completa en la pestaña Sesiones.
+
+**Rechazar** y **Aprobar** piden confirmación. Después se ve el resultado (por ejemplo `Registrada con el id LOA-9001`) y lo que el agente le dijo al cliente, en "Decididas desde que abriste la página" (esa lista vive solo en la página abierta). Si otra persona ya decidió la acción, la UI lo avisa y actualiza la lista.
+
+**Ojo con dos cosas:**
+- **Aprobar ejecuta la acción de verdad** en el MCP al que apunte el agente de la UI. Contra el agente de Azure es el MCP compartido: la solicitud queda registrada.
+- **La decisión la ejecuta el agente al que apunta la UI** (`AGENT_URL`), no el que creó la acción. Las acciones pendientes viven en el Cosmos compartido y la lista incluye las de cualquier agente que lo use, por ejemplo un agente local con el MCP mock. Decidir una acción con un agente distinto del que la creó la ejecuta contra otro MCP y deja el historial de esa sesión diciendo que se registró algo que quizá no existe en el MCP real. Antes de aprobar, mira desde qué agente se creó (en **Ver conversación**, la traza muestra el host).
+
+No hay identidad de asesor: la decisión sale con tu sesión de Azure y el agente no guarda quién decidió.
+
 ## Estructura
 
 ```
@@ -133,6 +152,7 @@ ui/
 ├── insights.py      cliente de la API de consulta de Application Insights
 ├── dashboard.py     las consultas KQL del dashboard y la forma de sus resultados
 ├── sessions.py      lista de sesiones y unión de telemetría y texto
+├── advisor.py       acciones pendientes de todas las sesiones
 ├── cosmos.py        lectura del historial en Cosmos DB
 ├── static/
 │   ├── index.html   la página (pestañas Chat y Dashboard)
@@ -140,6 +160,7 @@ ui/
 │   ├── charts.js    gráficos SVG sin librerías
 │   ├── dashboard.js dashboard y traza en cascada
 │   ├── sessions.js  lista de sesiones y conversación con traza
+│   ├── advisor.js   vista de asesor: acciones pendientes y decisión
 │   ├── styles.css   estilos y paleta (variables al inicio)
 │   ├── credicorp-logo.svg  logo de la cabecera
 │   └── credicorp-mark.svg  rombo del logo, usado como favicon
@@ -152,7 +173,8 @@ API del servidor:
 |---|---|
 | `GET /api/health` | `/health` del agente |
 | `POST /api/chat/stream` | `/chat/stream` del agente, con los eventos SSE tal como llegan |
-| `POST /api/chat/actions` | `/chat/actions` del agente |
+| `GET /api/advisor/pending` | Acciones sensibles pendientes de todas las sesiones, con su perfil y contexto |
+| `POST /api/advisor/actions` | `/chat/actions` del agente: aprobar o rechazar. Es la única ruta que decide |
 | `GET /api/dashboard?range=24h` | Todos los paneles del dashboard |
 | `GET /api/dashboard/trace/{operation_id}` | Spans de un turno (`operation_id` de 32 caracteres hexadecimales) |
 | `GET /api/sessions` | Lista de sesiones. Parámetros: `range` o `start` y `end` (ISO 8601), `q`, `problems` |

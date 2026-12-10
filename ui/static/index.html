@@ -20,6 +20,7 @@
       <button class="tab active" role="tab" data-tab="chat" aria-selected="true">Chat</button>
       <button class="tab" role="tab" data-tab="dashboard" aria-selected="false">Dashboard</button>
       <button class="tab" role="tab" data-tab="sessions" aria-selected="false">Sesiones</button>
+      <button class="tab" role="tab" data-tab="advisor" aria-selected="false">Asesor <span id="advisor-count" class="count" hidden>0</span></button>
     </nav>
     <div id="health" class="health" title="Estado del agente">
       <span class="dot"></span><span id="health-text">comprobando…</span>
@@ -92,6 +93,20 @@
         </section>
       </div>
     </section>
+    <!-- Pestaña 4: vista de asesor (acciones sensibles por aprobar de todas las sesiones) -->
+    <section id="tab-advisor" class="panel">
+      <div class="dash-toolbar">
+        <button id="adv-refresh" class="btn secondary" type="button">Refrescar</button>
+        <span id="adv-updated" class="muted small"></span>
+        <span class="muted small dash-info">Se actualiza sola cada 20 s. Aprobar registra la solicitud de verdad en el banco.</span>
+      </div>
+      <div id="adv-banner"></div>
+      <div id="adv-list" class="adv-list"></div>
+      <section class="card" id="adv-done-box" hidden>
+        <h3>Decididas desde que abriste la página</h3>
+        <div id="adv-done"></div>
+      </section>
+    </section>
   </main>
 
   <dialog id="trace" class="trace">
@@ -99,9 +114,20 @@
         <div id="trace-body"></div>
       </dialog>
 
+  <dialog id="confirm" class="confirm">
+    <h3 id="confirm-title">Confirmar</h3>
+    <p id="confirm-text"></p>
+    <div id="confirm-error"></div>
+    <div class="actions">
+      <button id="confirm-cancel" class="btn secondary" type="button">Cancelar</button>
+      <button id="confirm-ok" class="btn" type="button">Confirmar</button>
+    </div>
+  </dialog>
+
   <script src="app.js"></script>
   <script src="charts.js"></script>
   <script src="dashboard.js"></script>
   <script src="sessions.js"></script>
+  <script src="advisor.js"></script>
 </body>
 </html>

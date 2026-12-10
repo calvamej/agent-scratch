@@ -202,6 +202,25 @@ dialog.trace header strong { overflow-wrap: anywhere; font-size: 13px; }
 .wf-ms { text-align: right; color: var(--muted); }
 .wf-details { margin: 2px 0 6px 12px; padding: 8px 10px; background: #fafbfc; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* asesor */
+#tab-advisor { padding: 14px 20px 24px; overflow-y: auto; gap: 14px; }
+.count { display: inline-block; min-width: 18px; padding: 0 6px; margin-left: 4px; border-radius: 999px; background: var(--pink); color: #fff; font-size: 12px; font-weight: 700; line-height: 18px; text-align: center; }
+.adv-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 14px; align-items: start; }
+.adv-list > .banner { grid-column: 1 / -1; }
+.adv-card { display: flex; flex-direction: column; gap: 10px; }
+.adv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.adv-customer { font-size: 16px; }
+.adv-what { font-weight: 600; }
+.adv-said { display: flex; flex-direction: column; gap: 3px; }
+.adv-said .bubble { background: var(--bg); border: 1px solid var(--line); max-height: 120px; overflow-y: auto; }
+.adv-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 4px; }
+.adv-actions code { margin-right: auto; overflow-wrap: anywhere; }
+.adv-done-row { padding: 10px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+dialog.confirm { width: min(460px, 92vw); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; }
+dialog.confirm::backdrop { background: rgba(16, 24, 40, 0.45); }
+dialog.confirm h3 { margin: 0 0 8px; }
+dialog.confirm .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
 /* sesiones */
 .field { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .field input, .search { font: inherit; font-size: 13px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
