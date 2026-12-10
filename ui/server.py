@@ -19,6 +19,10 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+import dashboard
+from insights import DEFAULT_APP_ID, AppInsights, InsightsError
+from insights import azure_token_provider as insights_token_provider
+
 DEFAULT_AGENT_URL = "https://ca-agent-chat-04.icybush-2ea2dfc1.eastus2.azurecontainerapps.io"
 DEFAULT_AGENT_SCOPE = "api://75a6aac0-0069-4557-8390-88b0d3b011a3/.default"
 STATIC_DIR = Path(__file__).parent / "static"
@@ -37,6 +41,7 @@ def create_app(
     token_provider: TokenProvider | None = None,
     transport: httpx.AsyncBaseTransport | None = None,
     authenticated: bool = True,
+    insights: dashboard.Insights | None = None,
 ) -> FastAPI:
     """Los parámetros existen para los tests; en uso normal todo sale de AGENT_URL y AGENT_SCOPE.
     AGENT_SCOPE vacío (o authenticated=False) llama al agente sin token, por ejemplo uno local."""
@@ -47,11 +52,15 @@ def create_app(
     elif not authenticated:
         token_provider = None
     client = httpx.AsyncClient(base_url=base_url, timeout=TIMEOUT, transport=transport)
+    if insights is None:  # el dashboard consulta Application Insights con el mismo az login; se crea sin pedir token todavía
+        insights = AppInsights(os.environ.get("APPINSIGHTS_APP_ID", DEFAULT_APP_ID), insights_token_provider())
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
         await client.aclose()
+        if isinstance(insights, AppInsights):
+            await insights.aclose()
 
     app = FastAPI(title="agent-ui", lifespan=lifespan)
 
@@ -71,6 +80,22 @@ def create_app(
     @app.exception_handler(httpx.TransportError)
     async def unreachable(request: Request, error: httpx.TransportError) -> JSONResponse:
         return failure(502, "upstream", f"No hay respuesta del agente en {base_url}.")
+
+    @app.exception_handler(InsightsError)
+    async def insights_failed(request: Request, error: InsightsError) -> JSONResponse:
+        return failure(error.status if error.status in (401, 403, 429) else 502, "insights", error.detail)
+
+    @app.get("/api/dashboard")
+    async def dashboard_data(range: str = dashboard.DEFAULT_RANGE) -> Response:  # noqa: A002 (así se llama el parámetro de la URL)
+        if range not in dashboard.RANGES:
+            return failure(422, "invalid_range", f"range debe ser uno de: {', '.join(dashboard.RANGES)}")
+        return JSONResponse(await dashboard.load_dashboard(insights, range))
+
+    @app.get("/api/dashboard/trace/{operation_id}")
+    async def trace(operation_id: str) -> Response:
+        if not dashboard.OPERATION_ID.fullmatch(operation_id):
+            return failure(422, "invalid_operation_id", "operation_id debe ser de 32 caracteres hexadecimales")
+        return JSONResponse(await dashboard.load_trace(insights, operation_id))
 
     @app.get("/api/health")
     async def health() -> Response:
