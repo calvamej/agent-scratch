@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 100" role="img" aria-label="Credicorp">
+  <defs>
+    <linearGradient id="up" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#4fb3d9"/><stop offset="0.45" stop-color="#8f7fd1"/><stop offset="1" stop-color="#f0369a"/>
+    </linearGradient>
+    <linearGradient id="down" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4fb3d9"/><stop offset="0.35" stop-color="#2fd0c6"/><stop offset="1" stop-color="#23d3c8"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(12 0)" fill="none" stroke="#0b0b10" stroke-width="8.5" stroke-linejoin="miter">
+    <!-- C -->
+    <path d="M 66 28 A 37 37 0 1 0 66 72"/>
+    <!-- R -->
+    <path d="M 128 86 V 14 H 156 A 18 18 0 0 1 156 50 H 128 M 148 50 L 170 86"/>
+    <!-- E -->
+    <path d="M 236 14 H 206 V 86 H 236 M 206 50 H 230"/>
+    <!-- D -->
+    <path d="M 282 14 H 300 A 36 36 0 0 1 300 86 H 282 Z"/>
+    <!-- I -->
+    <path d="M 372 14 V 86"/>
+    <!-- C -->
+    <path d="M 470 28 A 37 37 0 1 0 470 72"/>
+    <!-- R -->
+    <path d="M 618 86 V 14 H 646 A 18 18 0 0 1 646 50 H 618 M 638 50 L 660 86"/>
+    <!-- P -->
+    <path d="M 706 86 V 14 H 726 A 18 18 0 0 1 726 50 H 706"/>
+  </g>
+  <!-- O: rombo en dos chevrones -->
+  <g transform="translate(12 0)" fill="none" stroke-width="15" stroke-linejoin="miter" stroke-linecap="butt">
+    <path d="M 516 46 L 551 11 L 586 46" stroke="url(#up)"/>
+    <path d="M 516 54 L 551 89 L 586 54" stroke="url(#down)"/>
+  </g>
+</svg>

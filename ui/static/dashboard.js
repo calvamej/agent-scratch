@@ -5,7 +5,7 @@
 const RANGE_LABEL = { "1h": "última hora", "6h": "últimas 6 horas", "24h": "últimas 24 horas", "7d": "últimos 7 días", "30d": "últimos 30 días" };
 const BIN_MS = { "5m": 5 * 60e3, "15m": 15 * 60e3, "1h": 3600e3, "6h": 6 * 3600e3, "1d": 86400e3 };
 const RANGE_MS = { "1h": 3600e3, "6h": 6 * 3600e3, "24h": 86400e3, "7d": 7 * 86400e3, "30d": 30 * 86400e3 };
-const COLORS = { p50: "#0b5fff", p95: "#f08c00", ok: "#12a07a", error: "#d92d20", blocked: "#e9a100", input: "#0b5fff", output: "#0aa5a5" };
+const COLORS = { p50: "#22cfc2", p95: "#e5389b", ok: "#22cfc2", error: "#d92d20", blocked: "#f5b301", input: "#4fb3d9", output: "#e5389b" };  // paleta del logo de Credicorp; rojo y ámbar conservan su significado
 
 const dashboardState = { range: "24h", loading: false, loadedOnce: false };
 

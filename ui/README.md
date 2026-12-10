@@ -96,6 +96,10 @@ Cómo leerlo:
 - "Dónde se va el tiempo" suma las llamadas de red de todos los turnos. Pueden solaparse, así que no es el tiempo de pared.
 - Application Insights tarda unos minutos en mostrar un turno nuevo.
 
+## Marca
+
+La paleta (negro, magenta y turquesa) está en las variables del inicio de `static/styles.css`; los colores de los gráficos, en `COLORS` de `static/dashboard.js`. Los tonos se estimaron a ojo desde el logo, no salen de una guía de marca. El logo de `static/credicorp-logo.svg` es una recreación en SVG hecha a mano: para usar el oficial, reemplaza ese archivo (o cambia el `src` en `index.html`). El rojo y el ámbar de los errores y bloqueos no cambian, porque tienen significado.
+
 ## Estructura
 
 ```
@@ -108,7 +112,9 @@ ui/
 │   ├── app.js       chat, SSE, aprobación del asesor, pestañas
 │   ├── charts.js    gráficos SVG sin librerías
 │   ├── dashboard.js dashboard y traza en cascada
-│   └── styles.css
+│   ├── styles.css   estilos y paleta (variables al inicio)
+│   ├── credicorp-logo.svg  logo de la cabecera
+│   └── credicorp-mark.svg  rombo del logo, usado como favicon
 └── tests/           tests del servidor y del dashboard
 ```
 
