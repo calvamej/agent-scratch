@@ -21,10 +21,11 @@ TokenProvider = Callable[[], str]
 class InsightsError(Exception):
     """Lo que la UI le cuenta al usuario cuando no se pudo consultar App Insights."""
 
-    def __init__(self, status: int, detail: str) -> None:
+    def __init__(self, status: int, detail: str, source: str = "insights") -> None:
         super().__init__(detail)
         self.status = status
         self.detail = detail
+        self.source = source  # de qué fuente vino el fallo: insights o cosmos
 
 
 class AppInsights:

@@ -21,6 +21,8 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 import dashboard
+import sessions
+from cosmos import CosmosSessions
 from insights import DEFAULT_APP_ID, AppInsights, InsightsError
 from insights import azure_token_provider as insights_token_provider
 
@@ -43,6 +45,7 @@ def create_app(
     transport: httpx.AsyncBaseTransport | None = None,
     authenticated: bool = True,
     insights: dashboard.Insights | None = None,
+    history: sessions.History | None = None,
 ) -> FastAPI:
     """Los parámetros existen para los tests; en uso normal todo sale de AGENT_URL y AGENT_SCOPE.
     AGENT_SCOPE vacío (o authenticated=False) llama al agente sin token, por ejemplo uno local."""
@@ -56,6 +59,8 @@ def create_app(
     client = httpx.AsyncClient(base_url=base_url, timeout=TIMEOUT, transport=transport)
     if insights is None:  # el dashboard consulta Application Insights con el mismo az login; se crea sin pedir token todavía
         insights = AppInsights(os.environ.get("APPINSIGHTS_APP_ID", DEFAULT_APP_ID), insights_token_provider())
+
+    history = history or CosmosSessions()  # abre la conexión recién al leer una sesión
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -85,13 +90,34 @@ def create_app(
 
     @app.exception_handler(InsightsError)
     async def insights_failed(request: Request, error: InsightsError) -> JSONResponse:
-        return failure(error.status if error.status in (401, 403, 429) else 502, "insights", error.detail)
+        return failure(error.status if error.status in (401, 403, 429) else 502, error.source, error.detail)
 
     @app.get("/api/dashboard")
     async def dashboard_data(range: str = dashboard.DEFAULT_RANGE) -> Response:  # noqa: A002 (así se llama el parámetro de la URL)
         if range not in dashboard.RANGES:
             return failure(422, "invalid_range", f"range debe ser uno de: {', '.join(dashboard.RANGES)}")
         return JSONResponse(await dashboard.load_dashboard(insights, range, agent_host))
+
+    @app.get("/api/sessions")
+    async def session_list(range: str = dashboard.DEFAULT_RANGE, start: str = "", end: str = "", q: str = "",  # noqa: A002
+                           problems: bool = False) -> Response:
+        if start or end:  # fecha y hora exactas: tienen prioridad sobre el rango
+            try:
+                timespan = sessions.parse_window(start, end)
+            except ValueError as error:
+                return failure(422, "invalid_window", str(error))
+        elif range in dashboard.RANGES:
+            timespan = dashboard.RANGES[range][0]
+        else:
+            return failure(422, "invalid_range", f"range debe ser uno de: {', '.join(dashboard.RANGES)}")
+        rows = await sessions.list_sessions(insights, agent_host, timespan, q, problems)
+        return JSONResponse({"timespan": timespan, "limit": sessions.LIST_LIMIT, "host": agent_host, "sessions": rows})
+
+    @app.get("/api/sessions/{session_id}")
+    async def session_detail(session_id: str) -> Response:
+        if not sessions.SESSION_ID.fullmatch(session_id):
+            return failure(422, "invalid_session_id", "session_id debe ser un UUID en minúsculas")
+        return JSONResponse(await sessions.load_session(insights, history, session_id))
 
     @app.get("/api/dashboard/trace/{operation_id}")
     async def trace(operation_id: str) -> Response:
