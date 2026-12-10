@@ -1,0 +1,151 @@
+# UI de prueba del agente
+
+Página web para conversar con el agente de préstamos sin la consola, y para ver sus trazas en un dashboard. Son dos pestañas:
+
+| Pestaña | Para qué |
+|---|---|
+| **Chat** | Conversar con el agente desplegado en Azure. Muestra la intención, las tools que usó, las fuentes, el consumo y los botones de aprobación del asesor. |
+| **Dashboard** | Medir latencia, tokens, errores, tools y guardrails con los datos de Application Insights, y abrir la traza de cada turno. |
+
+Es una herramienta local de desarrollo, como `dev/chat.py`. No forma parte de la imagen que se despliega en Azure ni toca `src/agent/`.
+
+## Requisitos
+
+- `az login` con tu usuario.
+- Acceso al agente desplegado (estar en el grupo del equipo, igual que para `dev/chat.py`).
+- Para el Dashboard: rol de lector (`Monitoring Reader` o `Reader`) sobre `appi-team-04`.
+- `uv sync` hecho. La UI no agrega dependencias.
+
+## Cómo correrla
+
+Desde `agent-scratch/`:
+
+```bash
+uv run uvicorn server:create_app --factory --app-dir ui --port 8501
+```
+
+Abre <http://127.0.0.1:8501>. Para entrar directo al dashboard: <http://127.0.0.1:8501/#dashboard>.
+
+Por defecto apunta al agente del equipo 04 en Azure. No hay selector en la página. Si necesitas otro destino, se cambia con variables de entorno al arrancar:
+
+| Variable | Qué es | Por defecto |
+|---|---|---|
+| `AGENT_URL` | Dirección del agente | `https://ca-agent-chat-04.icybush-2ea2dfc1.eastus2.azurecontainerapps.io` |
+| `AGENT_SCOPE` | Scope de Entra de la app que protege al agente. Vacío: se llama sin token | `api://75a6aac0-0069-4557-8390-88b0d3b011a3/.default` |
+| `APPINSIGHTS_APP_ID` | Id de la aplicación de Application Insights | `ba1fd944-8049-4ef8-a552-91d9a6f51de7` (`appi-team-04`) |
+
+Ejemplo con un agente local (el MCP y Foundry deben estar levantados aparte):
+
+```bash
+AGENT_URL=http://127.0.0.1:8000 AGENT_SCOPE= \
+uv run uvicorn server:create_app --factory --app-dir ui --port 8501
+```
+
+## Cómo funciona
+
+```
+Navegador ──► ui/server.py ──► agente (Azure)        chat, aprobaciones, /health
+ (HTML + JS)  sirve la página  + token de Entra
+              └────────────► Application Insights    dashboard (API de consulta KQL)
+                             + token de Entra
+```
+
+El navegador solo habla con `ui/server.py`. El servidor pide los tokens con tu `az login` y los agrega a cada llamada, así que el token nunca llega a la página y no hace falta CORS.
+
+## Pestaña Chat
+
+- La respuesta aparece mientras se escribe (SSE de `/chat/stream`).
+- Etiqueta con la intención de cada turno.
+- Cada tool sale como `→ nombre(argumentos)` con su estado: resultado, error, "NO SE EJECUTA, pendiente de aprobación" o rechazada. Se despliega para ver su contenido.
+- Fuentes citadas (documento y sección).
+- Tiempo hasta el primer texto, tiempo total, tokens y modelo.
+- Cuando el agente deja una acción sensible pendiente, aparece una tarjeta con **Aprobar** y **Rechazar** (`/chat/actions`). Después de decidir se ve el resultado de la tool y la respuesta del agente.
+- Aviso amarillo cuando un guardrail bloquea el mensaje o la respuesta.
+- Errores (HTTP o a mitad del streaming) en rojo, con su tipo y detalle.
+- Indicador de estado del agente (`/health`) arriba a la derecha, cada 30 s.
+- **Nueva sesión** vacía la conversación y empieza otro `session_id`.
+
+Enter envía el mensaje y Shift+Enter hace un salto de línea. El límite es de 2 000 caracteres, como el de la API.
+
+Ojo: **Aprobar** ejecuta la acción de verdad en el MCP al que apunte el agente. Contra el agente de Azure es el MCP compartido, y la solicitud queda registrada.
+
+## Pestaña Dashboard
+
+Selector de rango (1 h, 6 h, 24 h, 7 d, 30 d) y botón **Refrescar**. Se carga la primera vez que se abre la pestaña.
+
+**Qué datos cuenta.** Solo lo que llegó al agente de `AGENT_URL`. Application Insights recibe también la telemetría de quien corre el agente en su laptop con la misma cadena de conexión (el `.env` la trae). Para no mezclarla, cada consulta se limita a los pedidos HTTP cuya URL es la del agente. Cuenta todo lo que le llegue, venga de la UI, de `dev/chat.py` o de otro compañero. Los `GET /health` (sondeos de la Container App y de quien consulte el estado) también cuentan en "Pedidos HTTP".
+
+| Panel | Qué muestra |
+|---|---|
+| Tarjetas | Turnos, decisiones de asesor, con error, bloqueados, latencia p50 y p95, tokens de entrada y de salida, llamadas al modelo |
+| Latencia por turno | p50 y p95 en el tiempo |
+| Turnos en el tiempo | Normales, bloqueados y con error |
+| Tokens en el tiempo | Entrada y salida |
+| Latencia por intención | p50 y p95 de cada intención |
+| Dónde se va el tiempo | Suma por categoría: Foundry chat, decision-1 (guardrails), embeddings, AI Search, Cosmos DB, MCP, credenciales |
+| Tools | Llamadas y p95 por tool y estado |
+| Guardrails | Revisiones y bloqueos de entrada y de salida |
+| Pedidos HTTP | Códigos de `/chat`, `/chat/stream`, `/chat/actions` y `/health` |
+| Errores | Turnos fallidos y excepciones |
+| Turnos recientes | Los últimos 50. Clic en uno: traza en cascada con todos sus spans y sus atributos |
+
+Cómo leerlo:
+- **Turno** es el span `chat.turn`. Una **decisión** es `chat.decision` (el asesor aprobó o rechazó).
+- Un turno bloqueado por un guardrail cuenta como bloqueado y no como error: terminó bien con la negativa.
+- En "Turnos recientes", `ok` significa que el turno terminó. Un error de una tool no lo cambia; se ve en la columna Tools.
+- "Dónde se va el tiempo" suma las llamadas de red de todos los turnos. Pueden solaparse, así que no es el tiempo de pared.
+- Application Insights tarda unos minutos en mostrar un turno nuevo.
+
+## Estructura
+
+```
+ui/
+├── server.py        servidor: sirve la página y reenvía /api/* (token de Entra incluido)
+├── insights.py      cliente de la API de consulta de Application Insights
+├── dashboard.py     las consultas KQL del dashboard y la forma de sus resultados
+├── static/
+│   ├── index.html   la página (pestañas Chat y Dashboard)
+│   ├── app.js       chat, SSE, aprobación del asesor, pestañas
+│   ├── charts.js    gráficos SVG sin librerías
+│   ├── dashboard.js dashboard y traza en cascada
+│   └── styles.css
+└── tests/           tests del servidor y del dashboard
+```
+
+API del servidor:
+
+| Ruta | Hace |
+|---|---|
+| `GET /api/health` | `/health` del agente |
+| `POST /api/chat/stream` | `/chat/stream` del agente, con los eventos SSE tal como llegan |
+| `POST /api/chat/actions` | `/chat/actions` del agente |
+| `GET /api/dashboard?range=24h` | Todos los paneles del dashboard |
+| `GET /api/dashboard/trace/{operation_id}` | Spans de un turno (`operation_id` de 32 caracteres hexadecimales) |
+
+## Tests
+
+```bash
+uv run pytest            # incluye ui/tests
+uv run pytest ui/tests   # solo la UI
+```
+
+Los tests usan transportes simulados: no llaman a Azure. `pytest` ignora `ui/tests` si la carpeta no existe, que es el caso de la imagen de tests del CI (`devops/Dockerfile` no copia `ui/`).
+
+## Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| Indicador rojo: "No se pudo obtener el token… corre az login" | No hay sesión de Azure CLI. Corre `az login` |
+| `401` o `403` del agente | El scope es incorrecto o tu usuario no está en el grupo del equipo |
+| Dashboard: "Tu usuario no puede leer appi-team-04" | Falta el rol `Monitoring Reader` (o `Reader`) sobre el recurso. Pídelo a plataforma |
+| El primer mensaje tarda mucho o falla por tiempo | Arranque en frío de la Container App, o `az` tardando en dar el token (7 a 9 s en algunas máquinas). Repite el mensaje |
+| Una tool sale con error "El servicio del banco no responde" | Error transitorio del MCP compartido, no de la UI. El agente no inventa datos y lo explica |
+| Dashboard sin datos en 24 h | No hubo turnos en el agente desplegado. Prueba 7 d o 30 d, o manda un mensaje desde Chat |
+| `address already in use` | Ya hay algo en el puerto 8501. Usa `--port 8502` |
+
+## Límites conocidos
+
+- El dashboard filtra por la URL del agente. Si apuntas la UI a un agente local, filtra por `127.0.0.1:8000` y solo verá turnos que lleguen a esa dirección con telemetría activa. No lo he probado.
+- No hay historial persistente: al recargar la página se pierde la conversación en pantalla (el agente conserva la sesión en Cosmos DB, pero la UI no la reabre).
+- Sin autenticación propia: cualquiera que abra el puerto 8501 en tu máquina usa tu sesión de Azure. Corre el servidor solo en `127.0.0.1` (valor por defecto de `uvicorn`).
+- Probada en Chrome. No se revisó la vista en móvil.
