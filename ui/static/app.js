@@ -161,11 +161,27 @@ function addUsage(view, usage, firstTextMs, totalMs) {
 /** El cliente no decide nada: ve que su solicitud espera a un asesor, que la decide en la pestaña Asesor. */
 function addPendingNote(view, action) {
   const card = el("div", "approval done");
+  card.dataset.actionId = action.id;  // para marcarla como decidida cuando el asesor responda
   card.append(el("h4", null, "Pendiente de revisión por un asesor"));
   card.append(el("code", null, `${action.name}(${formatArguments(action.arguments)})`));
   card.append(el("p", "muted small", "Todavía no se ejecutó. Un asesor la aprueba o la rechaza desde la pestaña Asesor."));
   view.wrapper.append(card);
 }
+
+/** El asesor decidió una acción de esta sesión: la tarjeta deja de estar pendiente y llega lo que el agente le dice al cliente. */
+function showAdvisorDecision({ item, decision, body }) {
+  if (!state.sessionId || item.session_id !== state.sessionId) return;  // otra sesión: el chat abierto no cambia
+  const card = [...messages.querySelectorAll(".approval")].find((node) => node.dataset.actionId === item.action_id);
+  if (card) {
+    card.querySelector("h4").textContent = decision === "approve" ? "Aprobada por un asesor" : "Rechazada por un asesor";
+    card.querySelector("p").textContent = decision === "approve" ? "El asesor la aprobó y se ejecutó." : "El asesor la rechazó: no se ejecutó nada.";
+  }
+  const view = newAgentMessage();
+  view.meta.append(el("span", "badge", "respuesta tras la decisión del asesor"));
+  view.bubble.textContent = body.answer || "El asesor tomó una decisión sobre tu solicitud.";
+  scrollDown();
+}
+document.addEventListener("advisor-decided", (event) => showAdvisorDecision(event.detail));
 
 function showNetworkError() {
   const view = newAgentMessage();

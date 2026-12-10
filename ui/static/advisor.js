@@ -202,6 +202,7 @@ async function sendDecision(item, decision) {
   advisorState.done.unshift({ item, decision, body, at: new Date() });
   setCount(advisorState.items.length);
   renderDone();
+  document.dispatchEvent(new CustomEvent("advisor-decided", { detail: { item, decision, body } }));  // el chat de esa sesión muestra la respuesta
   loadAdvisor(true);
   return null;
 }

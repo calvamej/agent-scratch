@@ -87,7 +87,7 @@ El navegador solo habla con `ui/server.py`. El servidor pide los tokens con tu `
 - Fuentes citadas (documento y sección).
 - Tiempo hasta el primer texto, tiempo total, tokens y modelo.
 - Aviso amarillo cuando un guardrail bloquea el mensaje o la respuesta.
-- Cuando el agente deja una acción sensible pendiente, el chat solo muestra "Pendiente de revisión por un asesor". **No hay botones de decisión en el chat:** el cliente no aprueba lo suyo. La decisión se toma en la pestaña Asesor.
+- Cuando el agente deja una acción sensible pendiente, el chat solo muestra "Pendiente de revisión por un asesor". **No hay botones de decisión en el chat:** el cliente no aprueba lo suyo. La decisión se toma en la pestaña Asesor. Cuando el asesor decide una acción de la sesión que tienes abierta, la tarjeta pasa a "Aprobada" o "Rechazada" y debajo aparece lo que el agente le responde al cliente. Si recargas la página o abres otra sesión, esa respuesta ya no llega al chat: se ve en la pestaña Sesiones.
 - Errores (HTTP o a mitad del streaming) en rojo, con su tipo y detalle.
 - Indicador de estado del agente (`/health`) arriba a la derecha, cada 30 s.
 - **Nueva sesión** vacía la conversación y empieza otro `session_id`.
